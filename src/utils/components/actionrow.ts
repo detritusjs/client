@@ -13,11 +13,14 @@ import { Structure, setStructureKeys } from '../../structures/basestructure';
 import { ComponentActionData } from './actionbase';
 import { ComponentButton } from './button';
 import { ComponentInputText } from './inputtext';
+import { ComponentOverflowMenu, ComponentOverflowMenuData } from './overflowmenu';
 import { ComponentSelectMenu } from './selectmenu';
 
 
+export type ComponentActionRowChild = ComponentButton | ComponentInputText | ComponentOverflowMenu | ComponentSelectMenu;
+
 export interface ComponentActionRowData {
-  components?: Array<ComponentActionData | ComponentButton | ComponentInputText | ComponentSelectMenu>,
+  components?: Array<ComponentActionData | ComponentOverflowMenuData | ComponentActionRowChild>,
   type?: number,
 }
 
@@ -33,7 +36,7 @@ const keysComponentActionRow = new BaseSet<string>([
  export class ComponentActionRow extends Structure {
   static { setStructureKeys(this, '_keys', keysComponentActionRow); }
 
-  components: Array<ComponentButton | ComponentInputText | ComponentSelectMenu> = [];
+  components: Array<ComponentActionRowChild> = [];
   type = MessageComponentTypes.ACTION_ROW;
 
   constructor(data: ComponentActionRowData = {}) {
@@ -60,6 +63,10 @@ const keysComponentActionRow = new BaseSet<string>([
     return false;
   }
 
+  get hasOverflowMenu(): boolean {
+    return this.components.some((component) => component instanceof ComponentOverflowMenu);
+  }
+
   get hasRun(): boolean {
     return this.components.some((component) => component.hasRun);
   }
@@ -77,7 +84,8 @@ const keysComponentActionRow = new BaseSet<string>([
       return MAX_COMPONENTS_ACTION_ROW_SELECT_MENUS <= this.components.length;
     } else if (this.hasInputText) {
       return MAX_COMPONENTS_ACTION_ROW_INPUT_TEXTS <= this.components.length;
-    } else if (this.hasButton) {
+    } else if (this.hasButton || this.hasOverflowMenu) {
+      // overflow menus take a button's spot
       return MAX_COMPONENTS_ACTION_ROW_BUTTONS <= this.components.length;
     }
     return false;
@@ -90,7 +98,7 @@ const keysComponentActionRow = new BaseSet<string>([
     return this.addComponent(new ComponentButton(data));
   }
 
-  addComponent(component: ComponentButton | ComponentInputText | ComponentSelectMenu): this {
+  addComponent(component: ComponentActionRowChild): this {
     this.components.push(component);
     return this;
   }
@@ -100,6 +108,13 @@ const keysComponentActionRow = new BaseSet<string>([
       return this.addComponent(data);
     }
     return this.addComponent(new ComponentInputText(data));
+  }
+
+  addOverflowMenu(data: ComponentOverflowMenu | ComponentOverflowMenuData = {}): this {
+    if (data instanceof ComponentOverflowMenu) {
+      return this.addComponent(data);
+    }
+    return this.addComponent(new ComponentOverflowMenu(data));
   }
 
   addSelectMenu(data: ComponentSelectMenu | ComponentActionData = {}): this {
@@ -121,6 +136,12 @@ const keysComponentActionRow = new BaseSet<string>([
     return component;
   }
 
+  createOverflowMenu(data: ComponentOverflowMenuData = {}): ComponentOverflowMenu {
+    const component = new ComponentOverflowMenu(data);
+    this.addComponent(component);
+    return component;
+  }
+
   createSelectMenu(data: ComponentActionData = {}): ComponentSelectMenu {
     const component = new ComponentSelectMenu(data);
     this.addComponent(component);
@@ -132,7 +153,10 @@ const keysComponentActionRow = new BaseSet<string>([
       case DiscordKeys.COMPONENTS: {
         this.components.length = 0;
         for (let raw of value) {
-          if (raw instanceof ComponentButton || raw instanceof ComponentInputText || raw instanceof ComponentSelectMenu) {
+          if (
+            raw instanceof ComponentButton || raw instanceof ComponentInputText ||
+            raw instanceof ComponentOverflowMenu || raw instanceof ComponentSelectMenu
+          ) {
             this.components.push(raw);
           } else {
             switch (raw.type) {
@@ -142,6 +166,10 @@ const keysComponentActionRow = new BaseSet<string>([
               }; break;
               case MessageComponentTypes.INPUT_TEXT: {
                 const component = new ComponentInputText(raw);
+                this.components.push(component);
+              }; break;
+              case MessageComponentTypes.OVERFLOW_MENU: {
+                const component = new ComponentOverflowMenu(raw);
                 this.components.push(component);
               }; break;
               case MessageComponentTypes.SELECT_MENU:

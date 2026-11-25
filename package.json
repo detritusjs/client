@@ -40,9 +40,9 @@
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "types": "lib/index.d.ts",
-  "version": "0.17.0-beta.137",
+  "version": "0.17.0-beta.138",
   "dependencies": {
-    "detritus-client-rest": "^0.11.0-beta.41",
+    "detritus-client-rest": "^0.11.0-beta.42",
     "detritus-client-socket": "^0.9.0-beta.26",
     "detritus-utils": "^0.5.0-beta.7"
   },

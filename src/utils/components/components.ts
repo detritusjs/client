@@ -92,6 +92,10 @@ export class Components extends Structure {
   get isV2(): boolean {
     // todo: more than 5 top-level components also means v2
     for (let component of this.components) {
+      // overflow menus need the v2 flag even inside of a plain action row
+      if (component instanceof ComponentActionRow && component.hasOverflowMenu) {
+        return true;
+      }
       switch (component.type) {
         case MessageComponentTypes.CONTAINER: return true;
         case MessageComponentTypes.FILE: return true;

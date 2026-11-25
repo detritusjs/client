@@ -569,8 +569,10 @@ export class InteractionCommandClient extends EventSpewer {
     return collection;
   }
 
-  // our entry point goes up on its own (an edit or a create) instead of in the bulk overwrite, so discord rejecting it
-  // (activities off, a handler change) doesn't stop every other command from syncing
+  // our entry point goes up on its own (an edit) instead of in the bulk overwrite, so discord rejecting it (a handler
+  // change) doesn't stop every other command from syncing. it's only ever an edit of discord's own one: discord makes
+  // it when activities are turned on, so none there means activities are off and ours is left out (creating it would
+  // only be refused). an app can add its entry point unconditionally and it applies wherever activities are on
   async applyEntryPointCommand(
     commands: BaseCollection<string, ApplicationCommand>,
     guildId?: string,
@@ -580,18 +582,18 @@ export class InteractionCommandClient extends EventSpewer {
     if (!localCommand) {
       return commands;
     }
-    const plan: ApplicationCommandsPlan = {changes: 1, create: [], delete: [], edit: [], keep: []};
     const remoteCommand = commands.find((command) => command.type === ApplicationCommandTypes.PRIMARY_ENTRY_POINT);
-    if (remoteCommand) {
-      this.fillCommandIds(commands, guildId);
-      const differences = diffApplicationCommands(localCommand, remoteCommand, {isGuild: !!guildId});
-      if (!differences.length) {
-        return commands;
-      }
-      plan.edit.push({differences, local: localCommand, remote: remoteCommand});
-    } else {
-      plan.create.push(localCommand);
+    if (!remoteCommand) {
+      // activities are off for this app, ours waits for discord to make one
+      return commands;
     }
+    this.fillCommandIds(commands, guildId);
+    const differences = diffApplicationCommands(localCommand, remoteCommand, {isGuild: !!guildId});
+    if (!differences.length) {
+      return commands;
+    }
+    const plan: ApplicationCommandsPlan = {changes: 1, create: [], delete: [], edit: [], keep: []};
+    plan.edit.push({differences, local: localCommand, remote: remoteCommand});
     return this.applyApplicationCommandsPlan(commands, plan, guildId);
   }
 
@@ -725,7 +727,9 @@ export class InteractionCommandClient extends EventSpewer {
     }
     if (localCommands) {
       for (let localCommand of localCommands) {
-        if (!matched.has(localCommand)) {
+        // an entry point with none from discord: activities are off, ours is never created (`applyEntryPointCommand`),
+        // so it's not a change either (and doesn't count as out of sync)
+        if (!matched.has(localCommand) && !localCommand.isEntryPoint) {
           plan.create.push(localCommand);
         }
       }

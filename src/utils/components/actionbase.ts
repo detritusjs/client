@@ -32,6 +32,7 @@ export interface ComponentActionData {
   default?: boolean,
   default_values?: Array<ComponentSelectMenuDefaultValueData>,
   defaultValues?: Array<ComponentSelectMenuDefaultValueData>,
+  description?: string,
   disabled?: boolean,
   emoji?: ComponentEmojiData,
   file_types?: Array<string>,
@@ -99,7 +100,8 @@ export class ComponentActionBase extends Structure {
       case MessageComponentTypes.USER_SELECT:
       case MessageComponentTypes.ROLE_SELECT:
       case MessageComponentTypes.MENTIONABLE_SELECT:
-      case MessageComponentTypes.CHANNEL_SELECT: {
+      case MessageComponentTypes.CHANNEL_SELECT:
+      case MessageComponentTypes.MENU_ACTION_ITEM: {
         return typeof(this.run) === 'function';
       };
     }

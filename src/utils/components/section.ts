@@ -11,12 +11,13 @@ import { BaseStructureData, Structure, setStructureKeys } from '../../structures
 
 import { ComponentActionData } from './actionbase';
 import { ComponentButton } from './button';
+import { ComponentOverflowMenu, ComponentOverflowMenuData } from './overflowmenu';
 import { ComponentTextDisplay, ComponentTextDisplayData } from './textdisplay';
 import { ComponentThumbnail, ComponentThumbnailData } from './thumbnail';
 
 
 export interface ComponentSectionData {
-  accessory?: ComponentActionData | ComponentButton,
+  accessory?: ComponentActionData | ComponentButton | ComponentOverflowMenu | ComponentOverflowMenuData | ComponentThumbnail | ComponentThumbnailData,
   components?: Array<ComponentTextDisplay | ComponentTextDisplayData>,
   id?: number,
   type?: number,
@@ -36,7 +37,7 @@ const keysComponentSection = new BaseSet<string>([
  export class ComponentSection extends Structure {
   static { setStructureKeys(this, '_keys', keysComponentSection); }
 
-  accessory?: ComponentButton | ComponentThumbnail;
+  accessory?: ComponentButton | ComponentOverflowMenu | ComponentThumbnail;
   components: Array<ComponentTextDisplay> = [];
   id?: number;
   type = MessageComponentTypes.SECTION;
@@ -55,7 +56,7 @@ const keysComponentSection = new BaseSet<string>([
   }
 
   get hasRun(): boolean {
-    if (this.accessory && this.accessory instanceof ComponentButton) {
+    if (this.accessory instanceof ComponentButton || this.accessory instanceof ComponentOverflowMenu) {
       return this.accessory.hasRun;
     }
     return false;
@@ -88,30 +89,47 @@ const keysComponentSection = new BaseSet<string>([
     return component;
   }
 
+  createAccessoryOverflowMenu(data: ComponentOverflowMenuData = {}): ComponentOverflowMenu {
+    const component = new ComponentOverflowMenu(data);
+    this.setAccessory(component);
+    return component;
+  }
+
   createTextDisplay(data: ComponentTextDisplayData = {}): ComponentTextDisplay {
     const component = new ComponentTextDisplay(data);
     this.addTextDisplay(component);
     return component;
   }
 
-  setAccessory(data: ComponentButton | ComponentActionData | ComponentThumbnail | ComponentThumbnailData = {}): this {
-    if (data instanceof ComponentButton || data instanceof ComponentThumbnail) {
+  setAccessory(
+    data: ComponentButton | ComponentActionData | ComponentOverflowMenu | ComponentOverflowMenuData | ComponentThumbnail | ComponentThumbnailData = {},
+  ): this {
+    if (data instanceof ComponentButton || data instanceof ComponentOverflowMenu || data instanceof ComponentThumbnail) {
       this.accessory = data;
     } else {
       let type = data.type;
       if (type === undefined) {
-        // only a thumbnail has media
-        type = (DiscordKeys.MEDIA in data) ? MessageComponentTypes.THUMBNAIL : MessageComponentTypes.BUTTON;
+        // only a thumbnail has media and only an overflow menu has groups
+        if (DiscordKeys.MEDIA in data) {
+          type = MessageComponentTypes.THUMBNAIL;
+        } else if (DiscordKeys.GROUPS in data) {
+          type = MessageComponentTypes.OVERFLOW_MENU;
+        } else {
+          type = MessageComponentTypes.BUTTON;
+        }
       }
       switch (type) {
         case MessageComponentTypes.BUTTON: {
-          this.accessory = new ComponentButton(data);
+          this.accessory = new ComponentButton(data as ComponentActionData);
+        }; break;
+        case MessageComponentTypes.OVERFLOW_MENU: {
+          this.accessory = new ComponentOverflowMenu(data as ComponentOverflowMenuData);
         }; break;
         case MessageComponentTypes.THUMBNAIL: {
           this.accessory = new ComponentThumbnail(data);
         }; break;
         default: {
-          throw new Error('Must specify either button or thumbnail for accessory');
+          throw new Error('Must specify either a button, overflow menu, or thumbnail for accessory');
         };
       }
     }
@@ -123,6 +141,15 @@ const keysComponentSection = new BaseSet<string>([
       this.accessory = data;
     } else {
       this.accessory = new ComponentButton(data);
+    }
+    return this;
+  }
+
+  setAccessoryOverflowMenu(data: ComponentOverflowMenu | ComponentOverflowMenuData = {}): this {
+    if (data instanceof ComponentOverflowMenu) {
+      this.accessory = data;
+    } else {
+      this.accessory = new ComponentOverflowMenu(data);
     }
     return this;
   }

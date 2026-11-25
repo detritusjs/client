@@ -19,6 +19,8 @@ export * from './fileupload';
 export * from './inputtext';
 export * from './label';
 export * from './mediagallery';
+export * from './menuactionitem';
+export * from './overflowmenu';
 export * from './radiogroup';
 export * from './section';
 export * from './selectmenu';

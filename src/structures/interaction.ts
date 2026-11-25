@@ -90,7 +90,18 @@ function isComponentsV2Payload(payload: any): boolean {
     return components.components.length > 0 && components.isV2;
   }
   if (Array.isArray(components)) {
-    return components.some((component: any) => component && component.type !== MessageComponentTypes.ACTION_ROW);
+    return components.some((component: any) => {
+      if (!component) {
+        return false;
+      }
+      if (component.type === MessageComponentTypes.ACTION_ROW) {
+        // overflow menus need the v2 flag even inside of a plain action row
+        return Array.isArray(component.components) && component.components.some((child: any) => {
+          return child && child.type === MessageComponentTypes.OVERFLOW_MENU;
+        });
+      }
+      return true;
+    });
   }
   return false;
 }

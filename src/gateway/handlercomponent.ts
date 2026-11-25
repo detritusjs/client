@@ -6,11 +6,33 @@ import {
   Components,
   ComponentActionBase,
   ComponentActionRow,
-  ComponentButton,
   ComponentContainer,
   ComponentContext,
+  ComponentOverflowMenu,
   ComponentSection,
 } from '../utils';
+
+
+// the button, select menu, or overflow menu item with this custom id, searched through rows, containers, sections, and overflow menus
+export function findActionComponent(component: unknown, customId: string): ComponentActionBase | undefined {
+  if (component instanceof ComponentActionBase) {
+    return (component.customId === customId) ? component : undefined;
+  }
+  if (component instanceof ComponentOverflowMenu) {
+    return component.findItem(customId);
+  }
+  if (component instanceof ComponentActionRow || component instanceof ComponentContainer) {
+    for (let child of component.components) {
+      const found = findActionComponent(child, customId);
+      if (found) {
+        return found;
+      }
+    }
+  } else if (component instanceof ComponentSection) {
+    return findActionComponent(component.accessory, customId);
+  }
+  return undefined;
+}
 
 
 // the interaction id a message is the original response to, response listeners are stored under it
@@ -84,29 +106,7 @@ export class ComponentHandler {
       }
 
       for (let topLevel of listener.components) {
-        let component: ComponentActionBase | undefined;
-        if (topLevel instanceof ComponentActionRow) {
-          component = topLevel.components.find((c) => c.customId === data.customId);
-        } else if (topLevel instanceof ComponentContainer) {
-          for (let c of topLevel.components) {
-            if (c instanceof ComponentActionRow) {
-              component = c.components.find((x) => x.customId === data.customId);
-              if (component) {
-                break;
-              }
-            } else if (c instanceof ComponentSection) {
-              if (c.accessory instanceof ComponentButton && c.accessory.customId === data.customId) {
-                component = c.accessory;
-                break;
-              }
-            }
-          }
-        } else if (topLevel instanceof ComponentSection) {
-          if (topLevel.accessory instanceof ComponentButton && topLevel.accessory.customId === data.customId) {
-            component = topLevel.accessory;
-          }
-        }
-
+        const component = findActionComponent(topLevel, data.customId);
         if (component) {
           try {
             if (typeof(component.run) === 'function') {

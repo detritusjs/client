@@ -1497,6 +1497,13 @@ export enum MessageComponentInputTextStyles {
 
 
 // `loading_state` of the media inside of components
+export enum MessageComponentMenuActionItemStyles {
+  DEFAULT = 1,
+  DANGER = 2,
+  LINK = 3,
+}
+
+
 export enum MessageComponentMediaLoadingStates {
   UNKNOWN = 0,
   LOADING = 1,
@@ -1528,6 +1535,9 @@ export enum MessageComponentTypes {
   RADIO_GROUP = 21,
   CHECKBOX_GROUP = 22,
   CHECKBOX = 23,
+  // not in the client build yet, names from the developer announcement
+  OVERFLOW_MENU = 25,
+  MENU_ACTION_ITEM = 26,
 }
 
 
@@ -2754,6 +2764,7 @@ export const DiscordKeys = Object.freeze({
   GAME_ID: 'game_id',
   GENRES: 'genres',
   GLOBAL_NAME: 'global_name',
+  GROUPS: 'groups',
   GUILD: 'guild',
   GUILD_CONNECTIONS: 'guild_connections',
   GUILD_ID: 'guild_id',
@@ -3363,6 +3374,7 @@ export const DetritusKeys = Object.freeze({
   [DiscordKeys.GAME_ID]: 'gameId',
   [DiscordKeys.GENRES]: 'genres',
   [DiscordKeys.GLOBAL_NAME]: 'globalName',
+  [DiscordKeys.GROUPS]: 'groups',
   [DiscordKeys.GUILD]: 'guild',
   [DiscordKeys.GUILD_CONNECTIONS]: 'guildConnections',
   [DiscordKeys.GUILD_ID]: 'guildId',

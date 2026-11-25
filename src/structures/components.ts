@@ -15,6 +15,7 @@ import {
   MessageComponentButtonStyles,
   MessageComponentDefaultValueTypes,
   MessageComponentMediaLoadingStates,
+  MessageComponentMenuActionItemStyles,
   MessageComponentTypes,
 } from '../constants';
 
@@ -35,6 +36,11 @@ export type ComponentsTopLevel = (
 );
 
 
+export type ComponentActionRowChild = (
+  ComponentButton | ComponentInputText | ComponentOverflowMenu |
+  ComponentSelectMenu | ComponentUnknown
+);
+
 const keysComponentActionRow = new BaseSet<string>([
   DiscordKeys.COMPONENTS,
   DiscordKeys.ID,
@@ -49,7 +55,7 @@ export class ComponentActionRow extends BaseStructure {
   static { setStructureUncloneable(this); }
   static { setStructureKeys(this, '_keys', keysComponentActionRow); }
 
-  components = new BaseCollection<number, ComponentUnknown | ComponentButton | ComponentSelectMenu | ComponentInputText>();
+  components = new BaseCollection<number, ComponentActionRowChild>();
   declare id?: number;
   type: MessageComponentTypes = MessageComponentTypes.ACTION_ROW;
 
@@ -74,13 +80,16 @@ export class ComponentActionRow extends BaseStructure {
       for (let i = 0; i < value.length; i++) {
         const raw = value[i];
 
-        let component: ComponentUnknown | ComponentButton | ComponentSelectMenu | ComponentInputText;
+        let component: ComponentActionRowChild;
         switch (raw.type) {
           case MessageComponentTypes.BUTTON: {
             component = new ComponentButton(this.client, raw, this._clone);
           }; break;
           case MessageComponentTypes.INPUT_TEXT: {
             component = new ComponentInputText(this.client, raw, this._clone);
+          }; break;
+          case MessageComponentTypes.OVERFLOW_MENU: {
+            component = new ComponentOverflowMenu(this.client, raw, this._clone);
           }; break;
           case MessageComponentTypes.SELECT_MENU:
           case MessageComponentTypes.USER_SELECT:
@@ -739,6 +748,192 @@ export class ComponentMediaGalleryItem extends BaseStructure {
 }
 
 
+const keysComponentMenuActionItem = new BaseSet<string>([
+  DiscordKeys.CUSTOM_ID,
+  DiscordKeys.DESCRIPTION,
+  DiscordKeys.DISABLED,
+  DiscordKeys.EMOJI,
+  DiscordKeys.ID,
+  DiscordKeys.LABEL,
+  DiscordKeys.STYLE,
+  DiscordKeys.TYPE,
+  DiscordKeys.URL,
+]);
+
+/**
+ * Component Menu Action Item Structure, an item inside of an overflow menu's group
+ * @category Structure
+ */
+export class ComponentMenuActionItem extends BaseStructure {
+  static { setStructureUncloneable(this); }
+  static { setStructureKeys(this, '_keys', keysComponentMenuActionItem); }
+
+  declare customId?: string;
+  declare description?: string;
+  declare disabled?: boolean;
+  declare emoji?: Emoji;
+  declare id?: number;
+  label: string = '';
+  style: MessageComponentMenuActionItemStyles = MessageComponentMenuActionItemStyles.DEFAULT;
+  type: MessageComponentTypes.MENU_ACTION_ITEM = MessageComponentTypes.MENU_ACTION_ITEM;
+  declare url?: string;
+
+  constructor(
+    client: ShardClient,
+    data?: BaseStructureData,
+    isClone?: boolean,
+  ) {
+    super(client, undefined, isClone);
+    this.merge(data);
+  }
+
+  merge(data?: BaseStructureData): void {
+    if (!data) {
+      return;
+    }
+
+    if (DiscordKeys.CUSTOM_ID in data) {
+      (this as any)[DetritusKeys[DiscordKeys.CUSTOM_ID]] = data[DiscordKeys.CUSTOM_ID];
+    }
+    if (DiscordKeys.DESCRIPTION in data) {
+      (this as any)[DetritusKeys[DiscordKeys.DESCRIPTION]] = data[DiscordKeys.DESCRIPTION];
+    }
+    if (DiscordKeys.DISABLED in data) {
+      (this as any)[DetritusKeys[DiscordKeys.DISABLED]] = data[DiscordKeys.DISABLED];
+    }
+    if (DiscordKeys.EMOJI in data) {
+      const value = data[DiscordKeys.EMOJI];
+
+      if (this.emoji) {
+        this.emoji.merge(value);
+      } else {
+        this.emoji = new Emoji(this.client, value);
+      }
+    }
+    if (DiscordKeys.ID in data) {
+      (this as any)[DetritusKeys[DiscordKeys.ID]] = data[DiscordKeys.ID];
+    }
+    if (DiscordKeys.LABEL in data) {
+      (this as any)[DetritusKeys[DiscordKeys.LABEL]] = data[DiscordKeys.LABEL];
+    }
+    if (DiscordKeys.STYLE in data) {
+      (this as any)[DetritusKeys[DiscordKeys.STYLE]] = data[DiscordKeys.STYLE];
+    }
+    if (DiscordKeys.TYPE in data) {
+      (this as any)[DetritusKeys[DiscordKeys.TYPE]] = data[DiscordKeys.TYPE];
+    }
+    if (DiscordKeys.URL in data) {
+      (this as any)[DetritusKeys[DiscordKeys.URL]] = data[DiscordKeys.URL];
+    }
+  }
+}
+
+
+const keysComponentOverflowMenu = new BaseSet<string>([
+  DiscordKeys.GROUPS,
+  DiscordKeys.ID,
+  DiscordKeys.TYPE,
+]);
+
+/**
+ * Component Overflow Menu Structure, the "..." button that opens a menu of grouped items
+ * @category Structure
+ */
+export class ComponentOverflowMenu extends BaseStructure {
+  static { setStructureUncloneable(this); }
+  static { setStructureKeys(this, '_keys', keysComponentOverflowMenu); }
+
+  groups = new BaseCollection<number, ComponentOverflowMenuGroup>();
+  declare id?: number;
+  type: MessageComponentTypes.OVERFLOW_MENU = MessageComponentTypes.OVERFLOW_MENU;
+
+  constructor(
+    client: ShardClient,
+    data?: BaseStructureData,
+    isClone?: boolean,
+  ) {
+    super(client, undefined, isClone);
+    this.merge(data);
+  }
+
+  merge(data?: BaseStructureData): void {
+    if (!data) {
+      return;
+    }
+
+    if (DiscordKeys.GROUPS in data) {
+      const value = data[DiscordKeys.GROUPS];
+
+      this.groups.clear();
+      for (let i = 0; i < value.length; i++) {
+        const group = new ComponentOverflowMenuGroup(this, value[i]);
+        this.groups.set(i, group);
+      }
+    }
+    if (DiscordKeys.ID in data) {
+      (this as any)[DetritusKeys[DiscordKeys.ID]] = data[DiscordKeys.ID];
+    }
+    if (DiscordKeys.TYPE in data) {
+      (this as any)[DetritusKeys[DiscordKeys.TYPE]] = data[DiscordKeys.TYPE];
+    }
+  }
+}
+
+
+const keysComponentOverflowMenuGroup = new BaseSet<string>([
+  DiscordKeys.COMPONENTS,
+  DiscordKeys.LABEL,
+]);
+
+/**
+ * Component Overflow Menu Group Structure
+ * @category Structure
+ */
+export class ComponentOverflowMenuGroup extends BaseStructure {
+  static { setStructureUncloneable(this); }
+  static { setStructureKeys(this, '_keys', keysComponentOverflowMenuGroup); }
+  declare readonly overflowMenu: ComponentOverflowMenu;
+
+  components = new BaseCollection<number, ComponentMenuActionItem | ComponentUnknown>();
+  declare label?: string;
+
+  constructor(overflowMenu: ComponentOverflowMenu, data: BaseStructureData) {
+    super(overflowMenu.client, undefined, overflowMenu._clone);
+    Object.defineProperty(this, 'overflowMenu', {configurable: true, enumerable: false, writable: true, value: overflowMenu});
+    this.merge(data);
+  }
+
+  merge(data?: BaseStructureData): void {
+    if (!data) {
+      return;
+    }
+
+    if (DiscordKeys.COMPONENTS in data) {
+      const value = data[DiscordKeys.COMPONENTS];
+
+      this.components.clear();
+      for (let i = 0; i < value.length; i++) {
+        const raw = value[i];
+
+        let component: ComponentMenuActionItem | ComponentUnknown;
+        switch (raw.type) {
+          case MessageComponentTypes.MENU_ACTION_ITEM: {
+            component = new ComponentMenuActionItem(this.client, raw, this._clone);
+          }; break;
+          default: {
+            component = new ComponentUnknown(this.client, raw, this._clone);
+          };
+        }
+        this.components.set(i, component);
+      }
+    }
+    if (DiscordKeys.LABEL in data) {
+      (this as any)[DetritusKeys[DiscordKeys.LABEL]] = data[DiscordKeys.LABEL];
+    }
+  }
+}
+
+
 const keysMessageComponentRadioGroup = new BaseSet<string>([
   DiscordKeys.CUSTOM_ID,
   DiscordKeys.ID,
@@ -789,6 +984,10 @@ export class ComponentRadioGroup extends BaseStructure {
 }
 
 
+export type ComponentSectionAccessory = (
+  ComponentButton | ComponentOverflowMenu | ComponentThumbnail | ComponentUnknown
+);
+
 const keysComponentSection = new BaseSet<string>([
   DiscordKeys.ACCESSORY,
   DiscordKeys.COMPONENTS,
@@ -804,7 +1003,7 @@ export class ComponentSection extends BaseStructure {
   static { setStructureUncloneable(this); }
   static { setStructureKeys(this, '_keys', keysComponentSection); }
 
-  accessory!: ComponentButton | ComponentThumbnail | ComponentUnknown;
+  accessory!: ComponentSectionAccessory;
   components = new BaseCollection<number, ComponentTextDisplay | ComponentUnknown>();
   declare id?: number;
   type: MessageComponentTypes = MessageComponentTypes.SECTION;
@@ -826,10 +1025,13 @@ export class ComponentSection extends BaseStructure {
     if (DiscordKeys.ACCESSORY in data) {
       const value = data[DiscordKeys.ACCESSORY];
 
-      let component: ComponentButton | ComponentThumbnail | ComponentUnknown;
+      let component: ComponentSectionAccessory;
       switch (value.type) {
         case MessageComponentTypes.BUTTON: {
           component = new ComponentButton(this.client, value, this._clone)
+        }; break;
+        case MessageComponentTypes.OVERFLOW_MENU: {
+          component = new ComponentOverflowMenu(this.client, value, this._clone)
         }; break;
         case MessageComponentTypes.THUMBNAIL: {
           component = new ComponentThumbnail(this.client, value, this._clone)
