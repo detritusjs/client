@@ -19,6 +19,7 @@ import {
   ClusterIPCOpCodes,
   DetritusKeys,
   DiscordKeys,
+  EntryPointCommandHandlerTypes,
   InteractionCallbackTypes,
   InteractionTypes,
   MessageFlags,
@@ -63,6 +64,37 @@ const INTERACTION_RESPONSE_WINDOW = 3000;
 // commands/options already warned about an unreachable `triggerLoadingAfter`, so it's warned once instead of per run
 const warnedLateLoadingTriggers = new WeakSet<object>();
 
+// what a remote entry point command is sent back as in a bulk overwrite, discord rejects the whole one (50240) if it's missing
+const keysRemoteEntryPointPayload = new BaseSet<string>([
+  DiscordKeys.CONTEXTS,
+  DiscordKeys.DEFAULT_MEMBER_PERMISSIONS,
+  DiscordKeys.DESCRIPTION,
+  DiscordKeys.DESCRIPTION_LOCALIZATIONS,
+  DiscordKeys.HANDLER,
+  DiscordKeys.ID,
+  DiscordKeys.INTEGRATION_TYPES,
+  DiscordKeys.NAME,
+  DiscordKeys.NAME_LOCALIZATIONS,
+  DiscordKeys.NSFW,
+  DiscordKeys.TYPE,
+]);
+
+// entry points pair by type alone, an app has one and discord makes it under its own name ("Launch")
+function isSameApplicationCommand(local: InteractionCommand, remote: ApplicationCommand): boolean {
+  if (local.type !== remote.type) {
+    return false;
+  }
+  return local.isEntryPoint || local.name === remote.name;
+}
+
+// `type.name`, or just the type for an entry point since discord's name for it can differ from ours
+function getCommandNameKey(type: ApplicationCommandTypes, name: string): string {
+  if (type === ApplicationCommandTypes.PRIMARY_ENTRY_POINT) {
+    return String(type);
+  }
+  return `${type}.${name}`;
+}
+
 export interface InteractionCommandClientOptions extends ClusterClientOptions {
   checkCommands?: boolean,
   ratelimit?: CommandRatelimitOptions,
@@ -88,7 +120,7 @@ export interface InteractionCommandClientAddOptions extends InteractionCommandOp
 
 export interface InteractionCommandIndex {
   byId: Map<string, InteractionCommand>,
-  // `type.name` keys
+  // `type.name` keys (just `type` for the entry point)
   byName: Map<string, InteractionCommand>,
   byNameWithoutId: Map<string, InteractionCommand>,
 }
@@ -98,6 +130,8 @@ export interface ApplicationCommandsPlan {
   create: Array<InteractionCommand>,
   delete: Array<ApplicationCommand>,
   edit: Array<{differences: Array<string>, local: InteractionCommand, remote: ApplicationCommand}>,
+  // remote entry points without a local one, left alone and sent back as they are in a bulk overwrite (not a change)
+  keep: Array<ApplicationCommand>,
 }
 
 export interface InteractionCommandClientRunOptions extends ClusterClientRunOptions {
@@ -259,6 +293,11 @@ export class InteractionCommandClient extends EventSpewer {
     if (!command.hasRun) {
       throw new Error('Command needs a run function');
     }
+    if (command.isEntryPoint) {
+      this.checkEntryPointCommand(command);
+    } else if (command.handler !== undefined) {
+      throw new Error(`Command ${command.name} has a handler, only PRIMARY_ENTRY_POINT commands can have one`);
+    }
     this.commands.add(command);
 
     const guildIds = (command.guildIds) ? command.guildIds.toArray() : [];
@@ -281,6 +320,34 @@ export class InteractionCommandClient extends EventSpewer {
       this.setSubscriptions();
     }
     return this;
+  }
+
+  // discord allows one global entry point and no guild ones, throw here instead of failing every sync later
+  checkEntryPointCommand(command: InteractionCommand): void {
+    if (!command.global || (command.guildIds && command.guildIds.length)) {
+      throw new Error(`Entry point command ${command.name} has to be global only, discord doesn't allow guild entry point commands`);
+    }
+    const globalCommands = this.commandsById.get(LOCAL_GUILD_ID);
+    const existing = globalCommands && globalCommands.find((cmd) => cmd !== command && cmd.isEntryPoint);
+    if (existing) {
+      throw new Error(`Entry point command ${command.name} can't be added, ${existing.name} already is one and discord allows one per app`);
+    }
+    if (command._options && command._options.length) {
+      throw new Error(`Entry point command ${command.name} can't have options`);
+    }
+    if (command.handler === undefined) {
+      // no default, renaming discord's "Launch" (DISCORD_LAUNCH_ACTIVITY) shouldn't quietly turn it into APP_HANDLER
+      throw new Error(`Entry point command ${command.name} needs a handler (APP_HANDLER or DISCORD_LAUNCH_ACTIVITY)`);
+    }
+    if (!command.description || 100 < command.description.length) {
+      throw new Error(`Entry point command ${command.name} needs a description of 1-100 characters`);
+    }
+    if (
+      command.handler !== EntryPointCommandHandlerTypes.APP_HANDLER &&
+      command.handler !== EntryPointCommandHandlerTypes.DISCORD_LAUNCH_ACTIVITY
+    ) {
+      throw new Error(`Entry point command ${command.name} has an unknown handler (${command.handler})`);
+    }
   }
 
   addMultiple(commands: Array<InteractionCommand | InteractionCommandOptions> = []): this {
@@ -438,6 +505,12 @@ export class InteractionCommandClient extends EventSpewer {
           commands = await this.applyApplicationCommandsPlan(remoteCommands, plan, guildIdOrUndefined);
         }
         this._syncedScopes.add(guildId);
+        // the rest of the scope is synced by now, the entry point failing gets reported without undoing that
+        try {
+          commands = await this.applyEntryPointCommand(commands, guildIdOrUndefined);
+        } catch(error: any) {
+          errors[guildId] = new Error(`Entry point command failed to sync, the scope's other commands did: ${error.message}`, {cause: error});
+        }
         this.validateCommands(commands, guildIdOrUndefined);
         if (this.manager && this.manager.hasMultipleClusters) {
           this.manager.sendIPC(ClusterIPCOpCodes.FILL_INTERACTION_COMMANDS, {data: commands});
@@ -455,13 +528,14 @@ export class InteractionCommandClient extends EventSpewer {
   }
 
   // applies the plan with the fewest requests, a bulk overwrite is one request no matter how many commands changed
+  // a bulk overwrite leaves the entry point as discord has it, `applyEntryPointCommand()` sends ours afterwards
   async applyApplicationCommandsPlan(
     commands: BaseCollection<string, ApplicationCommand>,
     plan: ApplicationCommandsPlan,
     guildId?: string,
   ): Promise<BaseCollection<string, ApplicationCommand>> {
     if (plan.changes !== 1) {
-      return this.uploadApplicationCommands(guildId);
+      return this.uploadApplicationCommands(guildId, commands);
     }
     if (!this.client.ran) {
       throw new Error('Client hasn\'t ran yet so we don\'t know our application id!');
@@ -495,9 +569,41 @@ export class InteractionCommandClient extends EventSpewer {
     return collection;
   }
 
+  // our entry point goes up on its own (an edit or a create) instead of in the bulk overwrite, so discord rejecting it
+  // (activities off, a handler change) doesn't stop every other command from syncing
+  async applyEntryPointCommand(
+    commands: BaseCollection<string, ApplicationCommand>,
+    guildId?: string,
+  ): Promise<BaseCollection<string, ApplicationCommand>> {
+    const localCommands = this.commandsById.get(guildId || LOCAL_GUILD_ID);
+    const localCommand = localCommands && localCommands.find((cmd) => cmd.isEntryPoint);
+    if (!localCommand) {
+      return commands;
+    }
+    const plan: ApplicationCommandsPlan = {changes: 1, create: [], delete: [], edit: [], keep: []};
+    const remoteCommand = commands.find((command) => command.type === ApplicationCommandTypes.PRIMARY_ENTRY_POINT);
+    if (remoteCommand) {
+      this.fillCommandIds(commands, guildId);
+      const differences = diffApplicationCommands(localCommand, remoteCommand, {isGuild: !!guildId});
+      if (!differences.length) {
+        return commands;
+      }
+      plan.edit.push({differences, local: localCommand, remote: remoteCommand});
+    } else {
+      plan.create.push(localCommand);
+    }
+    return this.applyApplicationCommandsPlan(commands, plan, guildId);
+  }
+
   createApplicationCommandPayload(command: InteractionCommand): {toJSON: () => object} {
     const data = command.toJSON();
     (data as any)[DiscordKeys.IDS] = undefined;
+    return {toJSON: () => data};
+  }
+
+  // a remote command as discord has it, with its id so a bulk overwrite keeps it unchanged
+  createApplicationCommandPayloadFromRemote(command: ApplicationCommand): {toJSON: () => object} {
+    const data = command._toJSONKeys(keysRemoteEntryPointPayload);
     return {toJSON: () => data};
   }
 
@@ -538,15 +644,35 @@ export class InteractionCommandClient extends EventSpewer {
     return this.createApplicationCommandsFromRaw(data);
   }
 
-  async uploadApplicationCommands(guildId?: string): Promise<BaseCollection<string, ApplicationCommand>> {
+  // `remoteCommands` are what discord has now, fetched here for the global scope if not given (it's where an entry point can be)
+  // the entry point is sent the way discord has it, never ours, `applyEntryPointCommand()` sends ours afterwards
+  async uploadApplicationCommands(
+    guildId?: string,
+    remoteCommands?: BaseCollection<string, ApplicationCommand>,
+  ): Promise<BaseCollection<string, ApplicationCommand>> {
     if (!this.client.ran) {
       throw new Error('Client hasn\'t ran yet so we don\'t know our application id!');
     }
-    const localCommands = (this.commandsById.get(guildId || LOCAL_GUILD_ID) || []).map((command: InteractionCommand) => {
-      const payload = this.createApplicationCommandPayload(command);
-      (payload.toJSON() as any)[DiscordKeys.ID] = command.ids.get(guildId || LOCAL_GUILD_ID);
-      return payload;
-    });
+    if (!remoteCommands && !guildId) {
+      remoteCommands = await this.fetchApplicationCommands(guildId);
+      // so the commands go up with their ids and update in place
+      this.fillCommandIds(remoteCommands, guildId);
+    }
+    const localCommands: Array<any> = (this.commandsById.get(guildId || LOCAL_GUILD_ID) || [])
+      .filter((command: InteractionCommand) => !command.isEntryPoint)
+      .map((command: InteractionCommand) => {
+        const payload = this.createApplicationCommandPayload(command);
+        (payload.toJSON() as any)[DiscordKeys.ID] = command.ids.get(guildId || LOCAL_GUILD_ID);
+        return payload;
+      });
+    if (remoteCommands) {
+      // a bulk overwrite can't remove the entry point (50240), so discord's one goes back as it is
+      for (let [commandId, command] of remoteCommands) {
+        if (command.type === ApplicationCommandTypes.PRIMARY_ENTRY_POINT) {
+          localCommands.push(this.createApplicationCommandPayloadFromRemote(command));
+        }
+      }
+    }
 
     const shard = (this.client instanceof ClusterClient) ? this.client.shards.first()! : this.client;
     if (guildId) {
@@ -563,7 +689,7 @@ export class InteractionCommandClient extends EventSpewer {
       return;
     }
     for (let [commandId, command] of commands) {
-      const localCommand = localCommands.find((cmd) => cmd.name === command.name && cmd.type === command.type);
+      const localCommand = localCommands.find((cmd) => isSameApplicationCommand(cmd, command));
       if (localCommand) {
         localCommand.ids.set(guildId || LOCAL_GUILD_ID, command.id);
         this._commandIndex.delete(guildId || LOCAL_GUILD_ID);
@@ -576,13 +702,13 @@ export class InteractionCommandClient extends EventSpewer {
 
   // returns what has to change on discord for it to match our local commands
   planApplicationCommands(commands: BaseCollection<string, ApplicationCommand>, guildId?: string): ApplicationCommandsPlan {
-    const plan: ApplicationCommandsPlan = {changes: 0, create: [], delete: [], edit: []};
+    const plan: ApplicationCommandsPlan = {changes: 0, create: [], delete: [], edit: [], keep: []};
 
     const localCommands = this.commandsById.get(guildId || LOCAL_GUILD_ID);
     const matched = new Set<InteractionCommand>();
     for (let [commandId, command] of commands) {
       const localCommand = localCommands && localCommands.find((cmd) => {
-        return !matched.has(cmd) && cmd.name === command.name && cmd.type === command.type;
+        return !matched.has(cmd) && isSameApplicationCommand(cmd, command);
       });
       if (localCommand) {
         matched.add(localCommand);
@@ -590,6 +716,9 @@ export class InteractionCommandClient extends EventSpewer {
         if (differences.length) {
           plan.edit.push({differences, local: localCommand, remote: command});
         }
+      } else if (command.type === ApplicationCommandTypes.PRIMARY_ENTRY_POINT) {
+        // discord makes one when activities get enabled, deleting it isn't ours to do (and a bulk overwrite can't)
+        plan.keep.push(command);
       } else {
         plan.delete.push(command);
       }
@@ -842,7 +971,7 @@ export class InteractionCommandClient extends EventSpewer {
       if (!index) {
         continue;
       }
-      const nameKey = `${data.type}.${data.name}`;
+      const nameKey = getCommandNameKey(data.type, data.name);
       let command: InteractionCommand | undefined;
       if (this.strictCommandCheck) {
         command = index.byId.get(data.id);
@@ -874,7 +1003,7 @@ export class InteractionCommandClient extends EventSpewer {
       // first one wins
       for (let command of localCommands) {
         const commandId = command.ids.get(guildId);
-        const nameKey = `${command.type}.${command.name}`;
+        const nameKey = getCommandNameKey(command.type, command.name);
         if (commandId) {
           if (!index.byId.has(commandId)) {
             index.byId.set(commandId, command);

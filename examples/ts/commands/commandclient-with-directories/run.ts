@@ -4,7 +4,11 @@ import { CommandClient, Constants, Utils } from 'detritus-client';
 const prefix = '!!';
 const token = '';
 
-const client = new CommandClient(token, {prefix});
+const client = new CommandClient(token, {
+  // message content is a privileged intent, it also has to be enabled in the developer portal
+  gateway: {intents: ['ALL_UNPRIVILEGED', 'MESSAGE_CONTENT']},
+  prefix,
+});
 
 
 client.add({

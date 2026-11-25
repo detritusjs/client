@@ -2,16 +2,18 @@ const { BaseCommand } = require('./basecommand');
 
 
 class RollCommand extends BaseCommand {
-  constructor(client) {
-    super(client);
-    this.name = 'roll';
+  constructor(client, options) {
+    super(client, {
+      ...options,
+      name: 'roll',
 
-    // choices will be [1, 2, ..., 20]
-    this.choices = Array.from({length: 20}).map((v, key) => key + 1);
-    this.default = 1;
-    this.help = 'Can only roll 1 to 20 times';
-    this.label = 'amount';
-    this.type = Number;
+      // choices will be [1, 2, ..., 20]
+      choices: Array.from({length: 20}).map((v, key) => key + 1),
+      default: 1,
+      help: 'Can only roll 1 to 20 times',
+      label: 'amount',
+      type: Number,
+    });
   }
 
   run(context, args) {

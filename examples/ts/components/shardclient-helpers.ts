@@ -4,7 +4,10 @@ import { ComponentActionRow } from 'detritus-client/lib/utils';
 
 
 const token = '';
-const client = new ShardClient(token);
+const client = new ShardClient(token, {
+  // message content is a privileged intent, it also has to be enabled in the developer portal
+  gateway: {intents: ['ALL_UNPRIVILEGED', 'MESSAGE_CONTENT']},
+});
 
 client.on('messageCreate', async ({message}) => {
   if (message.content === 'test' && message.author.isClientOwner) {

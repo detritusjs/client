@@ -79,9 +79,10 @@ export function createComponentListenerOrNone(
         if (components.some((row) => row.hasRun)) {
           return [id || '', componentsObject, componentsObject.isV2];
         }
-        return ['', null, componentsObject.isV2];
+        // nothing to hook, the id is still the listener the caller removes
+        return [id || '', null, componentsObject.isV2];
       }
     }
   }
-  return ['', null, false];
+  return [id || '', null, false];
 }

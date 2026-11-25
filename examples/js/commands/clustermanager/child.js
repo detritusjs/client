@@ -2,6 +2,8 @@ const { CommandClient, Constants, Utils } = require('../../../../lib');
   
 // we dont have to pass in a token anymore since it'll get it from the env variables from the fork
 const client = new CommandClient('', {
+  // message content is a privileged intent, it also has to be enabled in the developer portal
+  gateway: {intents: ['ALL_UNPRIVILEGED', 'MESSAGE_CONTENT']},
   prefix: '!!',
 });
 

@@ -2,7 +2,10 @@ const { ClusterClient, CommandClient, Constants, InteractionCommandClient } = re
 const { ApplicationCommandOptionTypes, InteractionCallbackTypes } = Constants;
 
 const token = '';
-const cluster = new ClusterClient(token);
+const cluster = new ClusterClient(token, {
+  // message content is a privileged intent, it also has to be enabled in the developer portal
+  gateway: {intents: ['ALL_UNPRIVILEGED', 'MESSAGE_CONTENT']},
+});
 
 
 const commandClient = new CommandClient(cluster, {

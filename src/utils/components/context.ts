@@ -368,6 +368,11 @@ export class ComponentContext {
     return this.interaction.fetchResponse();
   }
 
+  // resolves with the launched activity instance's id
+  launchActivity() {
+    return this.interaction.launchActivity();
+  }
+
   respond(
     options: InteractionResponseOptions,
     data?: InteractionResponseData,

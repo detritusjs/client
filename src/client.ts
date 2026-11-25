@@ -182,13 +182,13 @@ export interface VoiceConnectOptions extends VoiceConnectionOptions {
   wait?: boolean,
 }
 
-/**
- * Shard Client, represents one gateway connection
- * @category Clients
- */
 // the voice connection wrapping each voice gateway, even when the `voiceConnections` cache is disabled
 const voiceConnectionsByGateway = new WeakMap<object, VoiceConnection>();
 
+/**
+ * A single connection to Discord's gateway, with REST access and caches for everything it receives, every other client is built from these
+ * @category Clients
+ */
 export class ShardClient extends EventSpewer {
   /**
    * @ignore

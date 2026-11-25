@@ -8,6 +8,7 @@ import {
   InteractionContextTypes,
   DetritusKeys,
   DiscordKeys,
+  EntryPointCommandHandlerTypes,
 } from '../constants';
 
 import { BaseSet } from '../collections/baseset';
@@ -175,6 +176,8 @@ export interface InteractionCommandOptions {
   description?: string,
   description_localizations?: Record<string, string | undefined>,
   descriptionLocalizations?: Record<string, string | undefined>,
+  // required for `PRIMARY_ENTRY_POINT` commands (and only for them), no default so renaming discord's one can't silently change it
+  handler?: EntryPointCommandHandlerTypes,
   name?: string,
   name_localizations?: Record<string, string | undefined>,
   nameLocalizations?: Record<string, string | undefined>,
@@ -284,6 +287,7 @@ const keysInteractionCommand = new BaseSet<string>([
   DiscordKeys.DESCRIPTION,
   DiscordKeys.DESCRIPTION_LOCALIZATIONS,
   DiscordKeys.DM_PERMISSION,
+  DiscordKeys.HANDLER,
   DiscordKeys.IDS,
   DiscordKeys.INTEGRATION_TYPES,
   DiscordKeys.NAME,
@@ -310,6 +314,8 @@ export class InteractionCommand<ParsedArgsFinished = ParsedArgs> extends Structu
   description: string = '';
   descriptionLocalizations: Record<string, string | undefined> | null = null;
   dmPermission: boolean = true;
+  // required for `PRIMARY_ENTRY_POINT` commands, checked when the command gets added
+  handler?: EntryPointCommandHandlerTypes;
   ids = new BaseCollection<string, string>();
   integrationTypes?: Array<ApplicationIntegrationTypes>;
   global: boolean = true;
@@ -443,6 +449,10 @@ export class InteractionCommand<ParsedArgsFinished = ParsedArgs> extends Structu
   }
 
   get hasRun(): boolean {
+    if (this.isEntryPoint && this.handler === EntryPointCommandHandlerTypes.DISCORD_LAUNCH_ACTIVITY) {
+      // discord launches the activity itself, we never get the interaction
+      return true;
+    }
     if (this.isGroup && this._options) {
       return this._options.every((option) => option.hasRun);
     }
@@ -473,6 +483,10 @@ export class InteractionCommand<ParsedArgsFinished = ParsedArgs> extends Structu
 
   get isContextCommandUser(): boolean {
     return this.type === ApplicationCommandTypes.USER;
+  }
+
+  get isEntryPoint(): boolean {
+    return this.type === ApplicationCommandTypes.PRIMARY_ENTRY_POINT;
   }
 
   get isSlashCommand(): boolean {
@@ -516,6 +530,10 @@ export class InteractionCommand<ParsedArgsFinished = ParsedArgs> extends Structu
   }
 
   getInvoker(data: InteractionDataApplicationCommand): InteractionCommandInvoker | null {
+    if (this.isEntryPoint && data.type === ApplicationCommandTypes.PRIMARY_ENTRY_POINT) {
+      // there's only one entry point, it's paired by type since discord's name for it can differ from ours
+      return this;
+    }
     if (this.name === data.name) {
       if (data.options && data.options.some((option) => option.isSubCommand || option.isSubCommandGroup)) {
         return this.getInvokerOption(data.options);
@@ -620,6 +638,10 @@ export class InteractionCommand<ParsedArgsFinished = ParsedArgs> extends Structu
     }
     if ((data as any)[DiscordKeys.DM_PERMISSION] === null && this.disableDm !== undefined) {
       (data as any)[DiscordKeys.DM_PERMISSION] = this.dmPermission = !this.disableDm;
+    }
+    if (!this.isEntryPoint) {
+      // discord rejects `handler` on anything but an entry point
+      (data as any)[DiscordKeys.HANDLER] = undefined;
     }
     return data;
   }

@@ -129,7 +129,7 @@ export interface CommandOptions extends ArgumentOptions {
 
 /**
  * Command itself
- * Command flow is ratelimit check -> dm/permission check -> `onBefore` -> arg parse -> `onBeforeRun` -> `run` -> `onSuccess | onRunError`
+ * Command flow is dm check -> client permission check -> permission check -> ratelimit check -> `onBefore` -> arg parse -> `onBeforeRun` -> `run` -> `onSuccess | onRunError`
  * @category Command
  */
 export class Command<ParsedArgsFinished = ParsedArgs> {

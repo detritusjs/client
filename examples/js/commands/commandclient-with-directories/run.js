@@ -8,7 +8,11 @@ const {
 const prefix = '!!';
 const token = '';
 
-const client = new CommandClient(token, {prefix});
+const client = new CommandClient(token, {
+  // message content is a privileged intent, it also has to be enabled in the developer portal
+  gateway: {intents: ['ALL_UNPRIVILEGED', 'MESSAGE_CONTENT']},
+  prefix,
+});
 
 
 client.add({
@@ -81,7 +85,7 @@ client.add({
   aliases: ['joinme'],
   disableDm: true,
   name: 'join',
-  onBefore: (context) => !!context.member.voiceChannel,
+  onBefore: (context) => !!context.member && !!context.member.voiceChannel,
   onCancel: (context) => context.reply('join a voice channel'),
   run: async (context, args) => {
     const voiceChannel = context.member.voiceChannel;
@@ -94,6 +98,9 @@ client.add({
       }
     }
     const voice = await voiceChannel.join(args);
+    if (!voice) {
+      return context.reply('couldnt join that channel');
+    }
     if (voice.isNew) {
       return context.reply(`ok, joined ${voiceChannel}`);
     } else {
@@ -131,7 +138,7 @@ client.add({
   onTypeError: (context, args, errors) => {
     const description = ['ERRORS'];
     for (let key in errors) {
-      description.push(`**${key}**: ${errors[key]}`);
+      description.push(`**${key}**: ${errors[key].message}`);
     }
     return context.editOrReply(description.join('\n'));
   },

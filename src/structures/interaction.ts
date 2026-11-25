@@ -279,6 +279,24 @@ export class Interaction extends BaseStructure {
     return null;
   }
 
+  // the message `@original` is, if it's known
+  // an update response sets no `responseId`, its `@original` is the message it updated (the clicked one, or the one the modal was opened from)
+  get responseMessageId(): string | undefined {
+    if (this.responseId) {
+      return this.responseId;
+    }
+    if (this.message) {
+      const updatesMessage = (
+        this.responseType === InteractionCallbackTypes.UPDATE_MESSAGE ||
+        this.responseType === InteractionCallbackTypes.DEFERRED_UPDATE_MESSAGE
+      );
+      if (updatesMessage) {
+        return this.message.id;
+      }
+    }
+    return undefined;
+  }
+
   get userId(): string {
     return this.user.id;
   }
@@ -338,13 +356,14 @@ export class Interaction extends BaseStructure {
     }
 
     const response = new Promise((resolve, reject) => {
-      // only an update takes over the clicked message's listener, a new message is keyed by this interaction
+      // only an update takes over the listener of the message it edits (the clicked one, or the one the modal was opened from)
+      // a new message is keyed by this interaction
       const [ type ] = getResponseTypeAndPayloads(options, data);
       const updatesMessage = (
         type === InteractionCallbackTypes.UPDATE_MESSAGE ||
         type === InteractionCallbackTypes.DEFERRED_UPDATE_MESSAGE
       );
-      if (this.isFromMessageComponent && updatesMessage) {
+      if ((this.isFromMessageComponent || this.isFromModalSubmit) && updatesMessage) {
         // on a copy so the caller's options/data (or modal) aren't changed
         const listenerId = (this.message) ? this.message.id : '';
         const hasComponents = (value: any) => typeof(value) === 'object' && value !== null && !(value instanceof InteractionModal) && 'components' in value;
@@ -401,16 +420,17 @@ export class Interaction extends BaseStructure {
 
   async deleteMessage(messageId: string, options: RequestTypes.DeleteWebhookTokenMessage = {}) {
     const result = await this.client.rest.deleteWebhookTokenMessage(this.applicationId, this.token, messageId, options);
-    if (messageId === '@original' || (!!this.responseId && messageId === this.responseId)) {
+    const responseId = this.responseMessageId;
+    if (messageId === '@original' || (!!responseId && messageId === responseId)) {
       // ephemeral responses get no MESSAGE_DELETE, so clean up here, the listener is under the interaction or message id
       this._responseRevision++;
       this.responseDeleted = true;
       this.responseDeferred = false;
       const componentHandler = this.client.gatewayHandler._handlers.component;
       componentHandler.delete(this.id);
-      if (this.responseId) {
-        componentHandler.delete(this.responseId);
-        const message = this.client.messages.get(this.responseId);
+      if (responseId) {
+        componentHandler.delete(responseId);
+        const message = this.client.messages.get(responseId);
         if (message) {
           message.deleted = true;
         }
@@ -481,6 +501,24 @@ export class Interaction extends BaseStructure {
 
   fetchResponse() {
     return this.fetchMessage('@original');
+  }
+
+  // opens the app's activity, for apps with activities enabled (commands, components and modal submits can all launch it)
+  // resolves with the launched activity instance's id
+  async launchActivity(): Promise<string | null> {
+    const response = await this.createResponse({
+      type: InteractionCallbackTypes.LAUNCH_ACTIVITY,
+      withResponse: true,
+    }) as InteractionCallbackResponse | null;
+    if (response) {
+      if (response.resource && response.resource.activityInstance) {
+        return response.resource.activityInstance.id;
+      }
+      if (response.interaction && response.interaction.activityInstanceId) {
+        return response.interaction.activityInstanceId;
+      }
+    }
+    return null;
   }
 
   reply(options: RequestTypes.ExecuteWebhook | string = {}) {
@@ -683,6 +721,10 @@ export class InteractionDataApplicationCommand extends BaseStructure {
 
   get isContextCommandUser(): boolean {
     return this.type === ApplicationCommandTypes.USER;
+  }
+
+  get isEntryPoint(): boolean {
+    return this.type === ApplicationCommandTypes.PRIMARY_ENTRY_POINT;
   }
 
   get isSlashCommand(): boolean {

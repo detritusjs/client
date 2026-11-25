@@ -14,8 +14,10 @@ in this package, `detritus-client`. Low-level wrappers over Discord's REST API a
 are provided through [`detritus-client-rest`](https://github.com/detritusjs/client-rest) and
 [`detritus-client-socket`](https://github.com/detritusjs/client-socket).
 
-- `$ npm i detritus-client`
-- `$ yarn add detritus-client`
+- `$ npm i detritus-client@beta`
+- `$ yarn add detritus-client@beta`
+
+The 0.17 line is published under the `beta` tag (npm's `latest` is still 0.16.3) and needs Node 22.19 or newer.
 
 ## Usage
 
@@ -27,7 +29,7 @@ Detritus is operated through the Clients classes:
 - `InteractionCommandClient` wraps over the `ClusterClient` or `ShardClient` to provide support for interaction commands.
 - `ClusterManager` provides a manager that'll spawn in multiple `ClusterClient` processes for big shardings
 
-More Examples are provided under the [`examples/`](https://github.com/detritusjs/client/tree/master/examples)
+More Examples are provided under the [`examples/`](https://github.com/detritusjs/client/tree/0.16.4/examples)
 directory.
 
 ### Command Client Sample
@@ -43,6 +45,8 @@ const { CommandClient } = require('detritus-client');
 // The ShardClient/ClusterClient will be under CommandClient.client as soon as you create the object
 const token = '';
 const commandClient = new CommandClient(token, {
+  // Message content is a privileged intent, it also has to be enabled for your bot in the developer portal
+  gateway: {intents: ['ALL_UNPRIVILEGED', 'MESSAGE_CONTENT']},
   // Prefix `..`, if you want multiple prefixes pass in `prefixes: ['..', '...']`
   prefix: '..',
 });
@@ -138,7 +142,7 @@ interactionClient.add({
 // Context Menu Message Command (tells you when the message was created)
 interactionClient.add({
   name: 'Creation Date',
-  guildIds: [], // you can make it a guild command
+  // guildIds: ['GUILD_ID'], makes it a guild command instead of a global one
   type: ApplicationCommandTypes.MESSAGE,
   run: async (context, args) => {
     const { message } = args;
@@ -155,8 +159,8 @@ interactionClient.add({
 // is killed.
 (async () => {
   // Interaction Client will compare the local commands w/ commands stored on discord
-  // If any of them differ, it will call `.bulkOverwriteApplicationCommands()` with the local commands
-  // Guild-specific Interaction commands are not supported right now
+  // If one of them differs it makes a single create/edit/delete call, if several differ it will call `.bulkOverwriteApplicationCommands()` with the local commands
+  // Guild-specific Interaction commands (`guildIds`) are supported and are compared per guild the same way
   const client = await interactionClient.run();
   console.log(`Client has loaded with a shard count of ${client.shardCount}`);
 })();
@@ -174,6 +178,8 @@ const { ShardClient } = require('detritus-client');
 const token = '';
 const client = new ShardClient(token, {
   gateway: {
+    // Message content and guild members (which `loadAllMembers` needs) are privileged intents, they also have to be enabled for your bot in the developer portal
+    intents: ['ALL_UNPRIVILEGED', 'MESSAGE_CONTENT', 'GUILD_MEMBERS'],
     // This will tell our client to fill our Members cache on any of our guilds that are larger than the large threshold you pass in (default 250)
     loadAllMembers: true,
   },
@@ -228,6 +234,8 @@ const { ClusterClient } = require('detritus-client');
 const token = '';
 const cluster = new ClusterClient(token, {
   gateway: {
+    // Message content is a privileged intent, it also has to be enabled for your bot in the developer portal
+    intents: ['ALL_UNPRIVILEGED', 'MESSAGE_CONTENT'],
     // Pass in a presence we will send with the identify payload
     presence: {
       activity: {
@@ -248,7 +256,7 @@ cluster.on('guildCreate', async ({fromUnavailable, guild, shard}) => {
   if (fromUnavailable) {
     console.log(`Shard #${shard.shardId}:`, `Guild ${guild.name} has just came back from being unavailable`);
   } else {
-    console.log(`Shard #${shard.shardId}:`, `Joined Guild ${guild.name}, bringing us up to ${client.guilds.length} guilds.`);
+    console.log(`Shard #${shard.shardId}:`, `Joined Guild ${guild.name}, bringing us up to ${shard.guilds.length} guilds.`);
   }
 });
 

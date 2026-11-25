@@ -2,17 +2,19 @@ const { BaseCommand } = require('./basecommand');
 
 
 class TagCommand extends BaseCommand {
-  constructor(client) {
-    super(client);
-    this.name = 'tag';
+  constructor(client, options) {
+    super(client, {
+      ...options,
+      name: 'tag',
 
-    // tag <name> <...content>`
-    // will parse `tag golf cake and eggs` as `{name: 'golf', content: 'cake and eggs'}`
-    // will parse `tag 'golf cake' and eggs as `{name: 'golf cake', content: 'and eggs'}`
-    this.type = [
-      {label: 'name', help: 'A tag name is required', required: true},
-      {label: 'content', consume: true},
-    ];
+      // tag <name> <...content>`
+      // will parse `tag golf cake and eggs` as `{name: 'golf', content: 'cake and eggs'}`
+      // will parse `tag 'golf cake' and eggs as `{name: 'golf cake', content: 'and eggs'}`
+      type: [
+        {label: 'name', name: 'name', help: 'A tag name is required', required: true},
+        {label: 'content', name: 'content', consume: true},
+      ],
+    });
   }
 
   run(context, args) {

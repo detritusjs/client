@@ -313,6 +313,11 @@ export class InteractionModalContext {
     return this.interaction.fetchResponse();
   }
 
+  // resolves with the launched activity instance's id
+  launchActivity() {
+    return this.interaction.launchActivity();
+  }
+
   respond(
     options: RequestTypes.CreateInteractionResponse | number,
     data?: RequestTypes.CreateInteractionResponseInnerPayload | string,

@@ -479,12 +479,17 @@ function balanceLinkText(text: string): string {
   return output;
 }
 
+// discord doesn't make a link when its text has a url in it (a link that reads as one site and opens another): the
+// whole `[text](url)` is shown as typed instead. it's the scheme that makes it one, so that comes off the text:
+// `https://example.com/page` is shown as `example.com/page`
+const LINK_TEXT_SCHEME = /\bhttps?:\/\//gi;
+
 // markdown in link text still renders and backslashes get shown, so don't pass it `escape.all()` text
 export function url(text: string, url: string, comment?: string): string {
-  // quotes in the comment would end it early
-  text = balanceLinkText(text);
+  text = balanceLinkText(text).replace(LINK_TEXT_SCHEME, '');
   url = escape.url(url);
   if (comment) {
+    // quotes in the comment would end it early
     return `[${text}](${url} "${comment.replace(/[\\"]/g, '\\$&')}")`;
   }
   return `[${text}](${url})`;

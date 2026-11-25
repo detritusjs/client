@@ -69,7 +69,7 @@ interactionClient.add({
 // Context Menu Message Command (tells you when the message was created)
 interactionClient.add({
   name: 'Creation Date',
-  guildIds: [], // you can make it a guild command
+  // guildIds: ['GUILD_ID'], makes it a guild command instead of a global one
   type: ApplicationCommandTypes.MESSAGE,
   run: async (context, args) => {
     const { message } = args;
@@ -82,6 +82,6 @@ interactionClient.add({
 
 
 (async () => {
-  const cluster = await interactionClient.run();
+  await interactionClient.run();
   console.log('running');
 })();

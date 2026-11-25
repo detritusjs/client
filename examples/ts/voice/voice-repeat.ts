@@ -1,3 +1,5 @@
+// Repeats one user's voice (`targetId`) right back into the same channel, their opus packets are forwarded as is
+// Requires `@snazzah/davey` (voice e2ee), no opus module is needed since nothing gets decoded or encoded
 import { MediaUdp } from 'detritus-client-socket';
 
 import { ShardClient } from 'detritus-client';

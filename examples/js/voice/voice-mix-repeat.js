@@ -26,11 +26,15 @@ function isSilent(frame) {
 (async () => {
   try {
     await client.run();
-    const { connection } = await client.voiceConnect(guildId, channelId, {
+    const voice = await client.voiceConnect(guildId, channelId, {
       decodeAudio: true, // decode everyone's opus into pcm for the mixer
       opusEncoder: true, // encode the mix back into opus
       receive: true,
     });
+    if (!voice) {
+      throw new Error('Failed to join the voice channel');
+    }
+    const { connection } = voice;
     connection.setSpeaking({voice: true}); // lets discord send our ssrc to everyone everytime they join
     connection.sendAudioSilenceFrame(); // allows us to start receiving voice
 

@@ -6,6 +6,8 @@ const prefix = '!!';
 const token = '';
 
 const commandClient = new CommandClient(token, {
+  // message content is a privileged intent, it also has to be enabled in the developer portal
+  gateway: {intents: ['ALL_UNPRIVILEGED', 'MESSAGE_CONTENT']},
   prefix,
   useClusterClient: false,
 });
@@ -93,7 +95,7 @@ commandClient.add({
   aliases: ['joinme'],
   disableDm: true,
   name: 'join',
-  onBefore: (context) => !!context.member.voiceChannel,
+  onBefore: (context) => !!context.member && !!context.member.voiceChannel,
   onCancel: (context) => context.reply('join a voice channel'),
   run: async (context, args) => {
     const voiceChannel = context.member.voiceChannel;
@@ -106,6 +108,9 @@ commandClient.add({
       }
     }
     const voice = await voiceChannel.join(args);
+    if (!voice) {
+      return context.reply('couldnt join that channel');
+    }
     if (voice.isNew) {
       return context.reply(`ok, joined ${voiceChannel}`);
     } else {

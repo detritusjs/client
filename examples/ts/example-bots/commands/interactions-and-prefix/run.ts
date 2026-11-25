@@ -7,6 +7,8 @@ const PREFIX = '!';
 const TOKEN = '';
 const cluster = new ClusterClient(TOKEN, {
   gateway: {
+    // message content is a privileged intent, it also has to be enabled in the developer portal
+    intents: ['ALL_UNPRIVILEGED', 'MESSAGE_CONTENT'],
     presence: {
       activity: {name: `for ${PREFIX}`, type: ActivityTypes.WATCHING},
       status: PresenceStatuses.ONLINE,

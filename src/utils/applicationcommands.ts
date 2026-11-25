@@ -101,6 +101,10 @@ export function normalizeApplicationCommand(
     options: (command.options) ? command.options.map(normalizeApplicationCommandOption) : [],
     type: command.type || ApplicationCommandTypes.CHAT_INPUT,
   };
+  if (data.type === ApplicationCommandTypes.PRIMARY_ENTRY_POINT) {
+    // only entry points have a handler
+    data.handler = (command.handler === undefined) ? null : command.handler;
+  }
   if (!options.isGuild) {
     data.contexts = normalizeContexts(command.contexts);
     if (command.contexts && command.contexts.length) {

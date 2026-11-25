@@ -1,4 +1,4 @@
-import { Constants, InteractionCommandClient, Utils } from 'detritus-client';
+const { Constants, InteractionCommandClient, Utils } = require('../../../lib');
 const { InteractionCallbackTypes, MessageFlags, Permissions } = Constants;
 const { Components, ComponentActionRow } = Utils;
 
@@ -62,9 +62,6 @@ interactionClient.add({
   onBefore: (context) => !!context.me && !!context.member && context.me.canEdit(context.member),
   onCancel: (context) => context.editOrRespond('The bot cannot edit you, change some role hierachy or something'),
   run: (context) => {
-    const me = context.me!;
-    const member = context.member!;
-
     const components = new Components({
       timeout: 5 * (60 * 1000),
       onTimeout: () => context.editOrRespond({content: 'Choosing Expired', components: []}),
@@ -75,26 +72,28 @@ interactionClient.add({
         }
 
         const roleIds = componentContext.data.values;
+        // acknowledge the select first, giving the roles can take longer than the 3 seconds discord gives us to respond
+        await componentContext.respond(InteractionCallbackTypes.DEFERRED_UPDATE_MESSAGE);
         if (roleIds.length) {
-          if (me.canEdit(member)) {
+          if (context.me.canEdit(context.member)) {
             for (let roleId of roleIds) {
-              if (!member.roles.has(roleId) && me.canEditRole(roleId)) {
-                await member.addRole(roleId);
+              if (!context.member.roles.has(roleId) && context.me.canEditRole(roleId)) {
+                await context.member.addRole(roleId);
               }
             }
-            context.editOrRespond(`Ok, gave ${roleIds.length} roles to you`);
+            return componentContext.editOrRespond(`Ok, gave ${roleIds.length} roles to you`);
           } else {
-            context.editOrRespond('Can\'t edit you anymore');
+            return componentContext.editOrRespond('Can\'t edit you anymore');
           }
         } else {
-          context.editOrRespond('choose some roles!');
+          return componentContext.editOrRespond('choose some roles!');
         }
       },
     });
 
     if (context.guild) {
       const rolesWeCanAdd = context.guild.roles.filter((role) => {
-        return !member.roles.has(role.id) && me.canEditRole(role);
+        return !context.member.roles.has(role.id) && context.me.canEditRole(role);
       });
       if (rolesWeCanAdd.length) {
         components.createSelectMenu({
@@ -114,6 +113,6 @@ interactionClient.add({
 
 
 (async () => {
-  const cluster = await interactionClient.run();
+  await interactionClient.run();
   console.log('running');
 })();

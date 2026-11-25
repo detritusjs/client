@@ -1,5 +1,4 @@
-import { Constants, Interaction, Utils } from 'detritus-client';
-const { Permissions } = Constants;
+import { Interaction, Utils } from 'detritus-client';
 const { Embed } = Utils;
 
 import { BaseCommandOption } from '../../../basecommand';

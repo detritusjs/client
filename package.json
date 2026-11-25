@@ -3,7 +3,7 @@
   "bugs": {
     "url": "https://github.com/detritusjs/client/issues"
   },
-  "description": "A Typescript NodeJS library to interact with Discord's API, both Rest and Gateway. Requires 16.5 <= Node",
+  "description": "A Typescript NodeJS library to interact with Discord's API, both Rest and Gateway. Requires 22.19.0 <= Node",
   "files": [
     "lib/**"
   ],
@@ -40,10 +40,10 @@
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "types": "lib/index.d.ts",
-  "version": "0.17.0-beta.136",
+  "version": "0.17.0-beta.137",
   "dependencies": {
-    "detritus-client-rest": "^0.11.0-beta.40",
-    "detritus-client-socket": "^0.9.0-beta.25",
+    "detritus-client-rest": "^0.11.0-beta.41",
+    "detritus-client-socket": "^0.9.0-beta.26",
     "detritus-utils": "^0.5.0-beta.7"
   },
   "devDependencies": {

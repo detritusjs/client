@@ -716,6 +716,7 @@ export class RestClient {
       // scope the listener to the user who opened it, so modals sharing a custom id don't overwrite each other
       const interaction = this.client.interactions.get(interactionId);
       this.client.gatewayHandler._handlers.modal.insert(listener, (interaction) ? interaction.userId : undefined);
+      this._trackInteractionResponse(interactionId, options.type);
       return this._createInteractionCallbackResponse(interactionId, rawData);
     } else {
       if (typeof(data) === 'string') {
@@ -762,7 +763,21 @@ export class RestClient {
           this.client.gatewayHandler._handlers.component.delete(listenerId);
         }
       }
+      this._trackInteractionResponse(interactionId, (typeof(options) === 'object') ? options.type : options);
       return this._createInteractionCallbackResponse(interactionId, rawData);
+    }
+  }
+
+  // for a response sent through here directly, so the interaction still knows it responded and what `@original` is
+  // `Interaction.createResponse` records its own (it's still `_responding` here), the deferred/components v2 state is left to it
+  _trackInteractionResponse(
+    interactionId: string,
+    type?: number,
+  ): void {
+    const interaction = this.client.interactions.get(interactionId);
+    if (interaction && !interaction._responding) {
+      interaction.responded = true;
+      interaction.responseType = type;
     }
   }
 
@@ -1375,8 +1390,10 @@ export class RestClient {
       const interaction = this.client.interactions.find((x) => x.token === webhookToken);
       if (interaction) {
         this.client.gatewayHandler._handlers.component.delete(interaction.id);
-        if (interaction.responseId) {
-          this._cleanupDeletedMessage(interaction.responseId);
+        // also the message an update response edited, see `Interaction.responseMessageId`
+        const responseId = interaction.responseMessageId;
+        if (responseId) {
+          this._cleanupDeletedMessage(responseId);
         }
       }
     } else {

@@ -18,7 +18,7 @@ export default class FormCommand extends BaseSlashCommand {
 
   async run(context: Interaction.InteractionContext) {
     const modal = new InteractionModal({
-      timeout: 5 * 60 * 1000, // 5 mins, (default is 10 minutes)
+      timeout: 5 * 60 * 1000, // 5 mins, (default is 15 minutes)
       title: 'My Cool Questionaire!',
       run: (modalContext: InteractionModalContext, args: InteractionModalArgs) => {
         // args will use the defined customId in the text inputs (args.birds, args.cats)
