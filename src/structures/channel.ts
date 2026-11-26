@@ -63,14 +63,16 @@ export type ChannelGuildType = (
   ChannelGuildThread |
   ChannelGuildStageVoice |
   ChannelGuildDirectory |
-  ChannelGuildForum
+  ChannelGuildForum |
+  ChannelGuildApp
 );
 
 export type ChannelTextType = (
   ChannelDM |
   ChannelDMGroup |
   ChannelGuildText |
-  ChannelGuildThread
+  ChannelGuildThread |
+  ChannelGuildApp
 );
 
 export function createChannelFromData(
@@ -118,6 +120,9 @@ export function createChannelFromData(
       }; break;
       case ChannelTypes.GUILD_MEDIA: {
         Class = ChannelGuildMedia;
+      }; break;
+      case ChannelTypes.GUILD_APP: {
+        Class = ChannelGuildApp;
       }; break;
     }
   }
@@ -386,8 +391,13 @@ export class ChannelBase extends BaseStructure {
     return this.type === ChannelTypes.GUILD_CATEGORY;
   }
 
+  get isGuildApp(): boolean {
+    return this.type === ChannelTypes.GUILD_APP;
+  }
+
   get isGuildChannel(): boolean {
-    return (this.isGuildCategory) || 
+    return (this.isGuildCategory) ||
+      (this.isGuildApp) ||
       (this.isGuildText) ||
       (this.isGuildVoice) ||
       (this.isGuildNews) ||
@@ -474,7 +484,8 @@ export class ChannelBase extends BaseStructure {
   }
 
   get isText(): boolean {
-    return this.isDm || this.isGuildText || this.isGuildVoice || this.isGuildStageVoice || this.isGuildNews || this.isGuildThread;
+    // app channels have a chat panel next to the app, the client treats them like text channels for messages
+    return this.isDm || this.isGuildText || this.isGuildVoice || this.isGuildStageVoice || this.isGuildNews || this.isGuildThread || this.isGuildApp;
   }
 
   get isVoice(): boolean {
@@ -2352,6 +2363,65 @@ export class ChannelGuildMedia extends ChannelGuildForum {
   ) {
     super(client, undefined, isClone);
     this.merge(data);
+  }
+}
+
+
+const keysChannelGuildApp = new BaseSet<string>([
+  ...keysChannelGuildText,
+  DiscordKeys.APPLICATION_ID,
+].sort());
+
+/**
+ * Guild App Channel (App Channels preview, type 21)
+ * A permanent channel that loads one installed app's embedded app inline, with text chat beside it
+ * Text-capable: messages, reactions, pins, webhooks and threads work like a text channel
+ * Can't be converted to or from other channel types, the app can be swapped with `setApplication`
+ * @category Structure
+ */
+export class ChannelGuildApp extends ChannelGuildText {
+  static { setStructureKeys(this, '_keys', keysChannelGuildApp); }
+  type = ChannelTypes.GUILD_APP;
+
+  // null when the bound app was removed from the server, the channel stays until someone binds a new app
+  applicationId: null | string = null;
+
+  constructor(
+    client: ShardClient,
+    data?: BaseStructureData,
+    isClone?: boolean,
+  ) {
+    super(client, undefined, isClone);
+    this.merge(data);
+  }
+
+  get application() {
+    return (this.applicationId) ? this.client.applications.get(this.applicationId) || null : null;
+  }
+
+  get isBound(): boolean {
+    return !!this.applicationId;
+  }
+
+  // an app channel belongs to its app, not to the server's integrations, so `isManaged` stays false
+  get isManaged(): boolean {
+    return false;
+  }
+
+  // needs MANAGE_CHANNELS + MANAGE_ROLES and every PERMISSIONS_APP_CHANNEL_BOT permission in this channel
+  setApplication(applicationId: string, reason?: string) {
+    return this.edit({applicationId, reason});
+  }
+
+  merge(data?: BaseStructureData): void {
+    super.merge(data);
+    if (!data) {
+      return;
+    }
+
+    if (DiscordKeys.APPLICATION_ID in data) {
+      (this as any)[DetritusKeys[DiscordKeys.APPLICATION_ID]] = data[DiscordKeys.APPLICATION_ID];
+    }
   }
 }
 

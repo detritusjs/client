@@ -2106,6 +2106,27 @@ export const PERMISSIONS_FOR_CHANNEL_VOICE = [
   Permissions.NONE,
 );
 
+// the permanent overwrite an app channel's bot gets, it can't be denied or removed (abort code 50299)
+export const PERMISSIONS_APP_CHANNEL_BOT = [
+  Permissions.VIEW_CHANNEL,
+  Permissions.SEND_MESSAGES,
+  Permissions.ADD_REACTIONS,
+  Permissions.EMBED_LINKS,
+  Permissions.ATTACH_FILES,
+  Permissions.READ_MESSAGE_HISTORY,
+  Permissions.USE_EXTERNAL_EMOJIS,
+].reduce(
+  (permissions: bigint, permission: bigint) => permissions | permission,
+  Permissions.NONE,
+);
+
+
+// `status.reason` from GET /guilds/:guildId/embedded-applications
+export enum AppChannelUnsupportedReasons {
+  REQUIRES_BOT = 1,
+  SURFACE_NOT_SUPPORTED = 2,
+}
+
 
 export enum PlatformTypes {
   AMAZON_MUSIC = 'amazon-music',

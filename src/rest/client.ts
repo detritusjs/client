@@ -2955,6 +2955,13 @@ export class RestClient {
     return emoji;
   }
 
+  fetchGuildEmbeddedApplications(
+    guildId: string,
+    options: RequestTypes.FetchGuildEmbeddedApplications = {},
+  ): Promise<{items: Array<{application: {bot: null | {id: string}, id: string, name: string}, status: {reason?: number, supported: boolean}}>}> {
+    return this.raw.fetchGuildEmbeddedApplications(guildId, options);
+  }
+
   async fetchGuildIntegrations(
     guildId: string,
   ): Promise<BaseCollection<string, Integration>> {
