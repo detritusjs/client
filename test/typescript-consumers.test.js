@@ -7,20 +7,25 @@ const test = require('node:test');
 
 test('TypeScript strict nodenext resolves ESM (.mts) and CJS (.cts) consumers across all 5 packages', (t) => {
   const pkgRoot = path.resolve(__dirname, '..');
-  const workspaceRoot = path.resolve(pkgRoot, '..');
-  const tscBin = path.join(pkgRoot, 'node_modules', '.bin', 'tsc');
+  const pkgNodeModules = path.join(pkgRoot, 'node_modules');
+  const tscBin = path.join(pkgNodeModules, '.bin', 'tsc');
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'detritus-ts-consumer-'));
   t.after(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
 
   const nm = path.join(tmpDir, 'node_modules');
   fs.mkdirSync(nm);
-  fs.symlinkSync(pkgRoot, path.join(nm, 'detritus-client'));
-  fs.symlinkSync(path.join(workspaceRoot, 'client-rest'), path.join(nm, 'detritus-client-rest'));
-  fs.symlinkSync(path.join(workspaceRoot, 'client-socket'), path.join(nm, 'detritus-client-socket'));
-  fs.symlinkSync(path.join(workspaceRoot, 'rest'), path.join(nm, 'detritus-rest'));
-  fs.symlinkSync(path.join(workspaceRoot, 'utils'), path.join(nm, 'detritus-utils'));
-  fs.symlinkSync(path.join(pkgRoot, 'node_modules', '@types'), path.join(nm, '@types'));
+  for (const entry of fs.readdirSync(pkgNodeModules)) {
+    if (entry.startsWith('.') || entry === 'detritus-client' || entry.includes(' ')) {
+      continue;
+    }
+    fs.symlinkSync(
+      fs.realpathSync(path.join(pkgNodeModules, entry)),
+      path.join(nm, entry),
+      'junction',
+    );
+  }
+  fs.symlinkSync(pkgRoot, path.join(nm, 'detritus-client'), 'junction');
 
   fs.writeFileSync(path.join(tmpDir, 'tsconfig.json'), JSON.stringify({
     compilerOptions: {
