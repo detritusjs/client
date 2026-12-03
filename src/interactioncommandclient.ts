@@ -79,6 +79,15 @@ const keysRemoteEntryPointPayload = new BaseSet<string>([
   DiscordKeys.TYPE,
 ]);
 
+// only the fields needed to map remote command ids (and default integration types) onto local commands
+const keysMinimalApplicationCommand: Array<string> = [
+  DiscordKeys.GUILD_ID,
+  DiscordKeys.ID,
+  DiscordKeys.INTEGRATION_TYPES,
+  DiscordKeys.NAME,
+  DiscordKeys.TYPE,
+];
+
 // entry points pair by type alone, an app has one and discord makes it under its own name ("Launch")
 function isSameApplicationCommand(local: InteractionCommand, remote: ApplicationCommand): boolean {
   if (local.type !== remote.type) {
@@ -113,6 +122,10 @@ export type InteractionCommandClientCommandCheck = (context: InteractionContext,
 export type InteractionCommandClientCommandCancel = (context: InteractionContext, command: InteractionCommand) => unknown;
 export type InteractionCommandClientInteractionCheck = (context: InteractionContext) => Promise<boolean> | boolean;
 export type InteractionCommandClientInteractionCancel = (context: InteractionContext) => unknown;
+
+export interface FetchApplicationCommandsOptions {
+  minimal?: boolean,
+}
 
 export interface InteractionCommandClientAddOptions extends InteractionCommandOptions {
   _class?: any,
@@ -491,6 +504,17 @@ export class InteractionCommandClient extends EventSpewer {
     for (let guildId of scopes) {
       const guildIdOrUndefined = (guildId === LOCAL_GUILD_ID) ? undefined : guildId;
       try {
+        if (!force && !this.canUpload) {
+          // non-uploading clusters only need ids and integration types, scopes without local commands have nothing to fill
+          if (!this.commandsById.has(guildId)) {
+            this._syncedScopes.delete(guildId);
+            continue;
+          }
+          const remoteCommands = await this.fetchApplicationCommands(guildIdOrUndefined, {minimal: true});
+          this.fillCommandIds(remoteCommands, guildIdOrUndefined);
+          this._syncedScopes.add(guildId);
+          continue;
+        }
         let commands: BaseCollection<string, ApplicationCommand>;
         if (force) {
           commands = await this.uploadApplicationCommands(guildIdOrUndefined);
@@ -498,7 +522,7 @@ export class InteractionCommandClient extends EventSpewer {
           const remoteCommands = await this.fetchApplicationCommands(guildIdOrUndefined);
           this.fillCommandIds(remoteCommands, guildIdOrUndefined);
           const plan = this.planApplicationCommands(remoteCommands, guildIdOrUndefined);
-          if (!plan.changes || !this.canUpload) {
+          if (!plan.changes) {
             this._syncedScopes.add(guildId);
             continue;
           }
@@ -511,9 +535,14 @@ export class InteractionCommandClient extends EventSpewer {
         } catch(error: any) {
           errors[guildId] = new Error(`Entry point command failed to sync, the scope's other commands did: ${error.message}`, {cause: error});
         }
-        this.validateCommands(commands, guildIdOrUndefined);
+        this.fillCommandIds(commands, guildIdOrUndefined);
         if (this.manager && this.manager.hasMultipleClusters) {
-          this.manager.sendIPC(ClusterIPCOpCodes.FILL_INTERACTION_COMMANDS, {data: commands});
+          const data = commands.map((command) => command._toJSONKeys(keysMinimalApplicationCommand));
+          this.manager.sendIPC(ClusterIPCOpCodes.FILL_INTERACTION_COMMANDS, {
+            applicationId: this.client.applicationId,
+            data,
+            guildId: guildIdOrUndefined,
+          });
         }
       } catch(error: any) {
         // don't keep retrying a scope we can't sync, it gets synced again if it still has local commands
@@ -620,19 +649,24 @@ export class InteractionCommandClient extends EventSpewer {
     return collection;
   }
 
-  async fetchApplicationCommands(guildId?: string): Promise<BaseCollection<string, ApplicationCommand>> {
+  async fetchApplicationCommands(
+    guildId?: string,
+    fetchOptions?: FetchApplicationCommandsOptions,
+  ): Promise<BaseCollection<string, ApplicationCommand>> {
     if (!this.client.ran) {
       throw new Error('Client hasn\'t ran yet so we don\'t know our application id!');
     }
-    // include localizations so they can be compared against our local commands
-    const options = {withLocalizations: true};
+    const minimal = !!fetchOptions?.minimal;
+    // multi-cluster shares one manager rest cache entry across full and minimal callers, so request localizations there
+    const options = {withLocalizations: !minimal || !!(this.manager && this.manager.hasMultipleClusters)};
 
     let data: Array<any>;
     if (this.manager && this.manager.hasMultipleClusters) {
+      const fields = (minimal) ? keysMinimalApplicationCommand : undefined;
       if (guildId) {
-        data = await this.manager.sendRestRequest('fetchApplicationGuildCommands', [this.client.applicationId, guildId, options]);
+        data = await this.manager.sendRestRequest('fetchApplicationGuildCommands', [this.client.applicationId, guildId, options], false, fields);
       } else {
-        data = await this.manager.sendRestRequest('fetchApplicationCommands', [this.client.applicationId, options]);
+        data = await this.manager.sendRestRequest('fetchApplicationCommands', [this.client.applicationId, options], false, fields);
       }
     } else {
       // the shard client's rest wraps the responses into structures, we want the raw data
@@ -700,6 +734,14 @@ export class InteractionCommandClient extends EventSpewer {
         }
       }
     }
+  }
+
+  fillCommandIdsFromRaw(data: Array<any>, guildId?: string): void {
+    const collection = this.createApplicationCommandsFromRaw(data);
+    if (guildId === undefined && collection.length) {
+      guildId = collection.first()!.guildId;
+    }
+    this.fillCommandIds(collection, guildId);
   }
 
   // returns what has to change on discord for it to match our local commands

@@ -34,6 +34,8 @@ export interface ClusterManagerRestCachePayload {
   forced?: boolean,
   // when the result came back
   last?: number,
+  // projected subsets of `result` keyed by `fields.join(',')`, built once and shared across clusters
+  projections?: Map<string, Array<any>>,
   promise?: Promise<any>,
   result?: any,
 }

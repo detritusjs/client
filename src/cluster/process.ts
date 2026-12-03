@@ -163,7 +163,25 @@ export class ClusterProcess extends EventSpewer {
             await Promise.all(promises);
           }; return;
           case ClusterIPCOpCodes.FILL_INTERACTION_COMMANDS: {
-            await this.manager.broadcast(message);
+            // uploading changed discord's commands, drop stale cached fetches for this scope so later clusters see the new ids
+            const data: ClusterIPCTypes.FillInteractionCommands = message.data || {};
+            const prefix = (data.guildId) ?
+              ((data.applicationId) ? `fetchApplicationGuildCommands-[${JSON.stringify(data.applicationId)},${JSON.stringify(data.guildId)}` : 'fetchApplicationGuildCommands-') :
+              ((data.applicationId) ? `fetchApplicationCommands-[${JSON.stringify(data.applicationId)}` : 'fetchApplicationCommands-');
+            for (let key of this.manager.restCache.keys()) {
+              if (typeof(key) === 'string' && key.startsWith(prefix)) {
+                if (!data.guildId || data.applicationId || key.includes(JSON.stringify(data.guildId))) {
+                  this.manager.restCache.delete(key);
+                }
+              }
+            }
+            // the sending cluster already filled its own command ids
+            const promises = this.manager.processes.map((clusterProcess) => {
+              if (clusterProcess !== this) {
+                return clusterProcess.send(message);
+              }
+            });
+            await Promise.all(promises);
           }; return;
           case ClusterIPCOpCodes.IDENTIFY_REQUEST: {
             if (!isCurrent) {
@@ -279,9 +297,34 @@ export class ClusterProcess extends EventSpewer {
                   payload.last = Date.now();
                   payload.promise = undefined;
                 }
+                let result = payload.result;
+                if (data.fields && data.fields.length && Array.isArray(result)) {
+                  const fieldsKey = data.fields.join(',');
+                  let projected = payload.projections?.get(fieldsKey);
+                  if (!projected) {
+                    projected = result.map((item) => {
+                      if (!item || typeof(item) !== 'object') {
+                        return item;
+                      }
+                      const entry: Record<string, any> = {};
+                      for (let field of data.fields!) {
+                        if (field in item) {
+                          entry[field] = item[field];
+                        }
+                      }
+                      return entry;
+                    });
+                    if (!payload.projections) {
+                      payload.projections = new Map();
+                    }
+                    payload.projections.set(fieldsKey, projected);
+                  }
+                  result = projected;
+                }
                 await this.sendIPC(ClusterIPCOpCodes.REST_REQUEST, {
+                  fields: data.fields,
                   force: data.force,
-                  result: payload.result,
+                  result,
                   hash: data.hash,
                   name: data.name,
                 }, false, message.shard, message.clusterId);

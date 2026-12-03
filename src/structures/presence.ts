@@ -514,8 +514,16 @@ export class PresenceActivity extends BaseStructure {
     return this.imageUrlFormat();
   }
 
+  get isCompeting(): boolean {
+    return this.type === ActivityTypes.COMPETING;
+  }
+
   get isCustomStatus(): boolean {
     return this.type === ActivityTypes.CUSTOM_STATUS;
+  }
+
+  get isHangStatus(): boolean {
+    return this.type === ActivityTypes.HANG_STATUS;
   }
 
   get isListening(): boolean {

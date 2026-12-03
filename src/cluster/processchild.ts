@@ -40,8 +40,9 @@ function toIPCSafe(value: any): any {
 }
 
 // forced rest requests wait on their own key, so a forced one never shares (or answers) a normal one's waiter
-function getRestRequestKey(hash: string, force?: boolean): string {
-  return (force) ? `${hash}.force` : hash;
+function getRestRequestKey(hash: string, force?: boolean, fields?: Array<string>): string {
+  const suffix = (fields && fields.length) ? `.fields=${fields.join(',')}` : '';
+  return (force) ? `${hash}.force${suffix}` : `${hash}${suffix}`;
 }
 
 export class ClusterProcessChild extends EventSpewer {
@@ -56,6 +57,7 @@ export class ClusterProcessChild extends EventSpewer {
   readonly cluster: ClusterClient;
 
   broadcastEvalTimeout: number = BROADCAST_EVAL_TIMEOUT;
+  restRequestTimeout: number = REST_REQUEST_TIMEOUT;
   clusterCount: number = 1;
   clusterId: number = 0;
   clusterShardsPer: number = 1;
@@ -201,9 +203,9 @@ export class ClusterProcessChild extends EventSpewer {
           }
         }; return;
         case ClusterIPCOpCodes.FILL_INTERACTION_COMMANDS: {
-          const { data }: ClusterIPCTypes.FillInteractionCommands = message.data;
+          const { data, guildId }: ClusterIPCTypes.FillInteractionCommands = message.data;
           if (this.cluster.interactionCommandClient) {
-            this.cluster.interactionCommandClient.validateCommandsFromRaw(data);
+            this.cluster.interactionCommandClient.fillCommandIdsFromRaw(data, guildId);
           }
         }; return;
         case ClusterIPCOpCodes.IDENTIFY_REQUEST: {
@@ -219,8 +221,8 @@ export class ClusterProcessChild extends EventSpewer {
         case ClusterIPCOpCodes.REST_REQUEST: {
           const { clusterId } = message;
           if (clusterId === this.clusterId) {
-            const { error, force, hash, result }: ClusterIPCTypes.RestRequest = message.data;
-            const key = getRestRequestKey(hash, force);
+            const { error, fields, force, hash, result }: ClusterIPCTypes.RestRequest = message.data;
+            const key = getRestRequestKey(hash, force, fields);
             if (this._restRequestsWaiting.has(key)) {
               const waiting = this._restRequestsWaiting.get(key)!;
               if (error) {
@@ -349,11 +351,11 @@ export class ClusterProcessChild extends EventSpewer {
    * Ask the manager to make a rest request for us, its results are cached and shared between every cluster
    * `force` skips the manager's cache and replaces the cached result with a fresh one
    */
-  async sendRestRequest(name: string, args?: Array<any>, force: boolean = false): Promise<any> {
+  async sendRestRequest(name: string, args?: Array<any>, force: boolean = false, fields?: Array<string>): Promise<any> {
     const hash = (args) ? `${name}-${JSON.stringify(args)}` : name;
-    const key = getRestRequestKey(hash, force);
+    const key = getRestRequestKey(hash, force, fields);
     // share the in-flight request instead of overwriting its waiter, a forced one only shares another forced one
-    const shared = this._restRequestsWaiting.get(getRestRequestKey(hash, true)) || this._restRequestsWaiting.get(key);
+    const shared = this._restRequestsWaiting.get(getRestRequestKey(hash, true, fields)) || this._restRequestsWaiting.get(key);
     if (shared) {
       return shared.promise;
     }
@@ -384,10 +386,13 @@ export class ClusterProcessChild extends EventSpewer {
     };
     // register before sending so the response (or a duplicate call) can't miss it
     this._restRequestsWaiting.set(key, waiting);
-    timeout.start(REST_REQUEST_TIMEOUT, () => {
-      waiting.reject(new Error(`Rest request ${name} timed out after ${REST_REQUEST_TIMEOUT}ms`));
-    });
-    this.sendIPC(ClusterIPCOpCodes.REST_REQUEST, {args, force, hash, name}, true).catch((error) => {
+    const timeoutMs = this.restRequestTimeout;
+    if (timeoutMs) {
+      timeout.start(timeoutMs, () => {
+        waiting.reject(new Error(`Rest request ${name} timed out after ${timeoutMs}ms`));
+      });
+    }
+    this.sendIPC(ClusterIPCOpCodes.REST_REQUEST, {args, fields, force, hash, name}, true).catch((error) => {
       waiting.reject(error);
     });
     return promise;

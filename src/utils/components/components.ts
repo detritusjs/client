@@ -14,6 +14,7 @@ import { ComponentFile, ComponentFileData } from './file';
 import { ComponentInputText } from './inputtext';
 import { ComponentLabel, ComponentLabelData } from './label';
 import { ComponentMediaGallery, ComponentMediaGalleryData } from './mediagallery';
+import { ComponentOverflowMenu, ComponentOverflowMenuData } from './overflowmenu';
 import { ComponentSection, ComponentSectionData } from './section';
 import { ComponentSelectMenu } from './selectmenu';
 import { ComponentSeparator, ComponentSeparatorData } from './separator';
@@ -176,6 +177,19 @@ export class Components extends Structure {
     return this;
   }
 
+  addOverflowMenu(data: ComponentOverflowMenu | ComponentOverflowMenuData = {}, inline = true): this {
+    let actionRow: ComponentActionRow;
+    if (inline) {
+      actionRow = (this.components.find((row) => {
+        return row instanceof ComponentActionRow && (row.isEmpty || !row.isFull);
+      }) as ComponentActionRow | undefined) || this.createActionRow();
+    } else {
+      actionRow = this.createActionRow();
+    }
+    actionRow.addOverflowMenu(data);
+    return this;
+  }
+
   addSection(data: ComponentSection | ComponentSectionData = {}): this {
     if (data instanceof ComponentSection) {
       this.components.push(data);
@@ -258,6 +272,18 @@ export class Components extends Structure {
     const mediaGallery = new ComponentMediaGallery(data);
     this.components.push(mediaGallery);
     return mediaGallery;
+  }
+
+  createOverflowMenu(data: ComponentOverflowMenuData = {}, inline = true): ComponentOverflowMenu {
+    let actionRow: ComponentActionRow;
+    if (inline) {
+      actionRow = (this.components.find((row) => {
+        return row instanceof ComponentActionRow && (row.isEmpty || !row.isFull);
+      }) as ComponentActionRow | undefined) || this.createActionRow();
+    } else {
+      actionRow = this.createActionRow();
+    }
+    return actionRow.createOverflowMenu(data);
   }
 
   createSection(data: ComponentSectionData = {}): ComponentSection {

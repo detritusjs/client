@@ -55,6 +55,13 @@ const keysComponentSection = new BaseSet<string>([
     return false;
   }
 
+  get hasOverflowMenu(): boolean {
+    if (this.accessory) {
+      return this.accessory.type === MessageComponentTypes.OVERFLOW_MENU;
+    }
+    return false;
+  }
+
   get hasRun(): boolean {
     if (this.accessory instanceof ComponentButton || this.accessory instanceof ComponentOverflowMenu) {
       return this.accessory.hasRun;

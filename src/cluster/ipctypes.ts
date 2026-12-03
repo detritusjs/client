@@ -55,7 +55,9 @@ export namespace ClusterIPCTypes {
   }
 
   export interface FillInteractionCommands {
+    applicationId?: string,
     data: Array<any>,
+    guildId?: string,
   }
 
   export interface IdentifyRequest {
@@ -68,6 +70,8 @@ export namespace ClusterIPCTypes {
     result?: any,
 
     args?: Array<any>,
+    // when set and the cached result is an array of objects, only these keys are returned over ipc
+    fields?: Array<string>,
     // skip the manager's rest cache, fetch fresh and replace the cached result
     force?: boolean,
     hash: string,

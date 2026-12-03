@@ -1496,7 +1496,6 @@ export enum MessageComponentInputTextStyles {
 }
 
 
-// `loading_state` of the media inside of components
 export enum MessageComponentMenuActionItemStyles {
   DEFAULT = 1,
   DANGER = 2,
@@ -1504,6 +1503,7 @@ export enum MessageComponentMenuActionItemStyles {
 }
 
 
+// `loading_state` of the media inside of components
 export enum MessageComponentMediaLoadingStates {
   UNKNOWN = 0,
   LOADING = 1,
