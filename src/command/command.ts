@@ -94,19 +94,33 @@ export type CommandCallbackTypingTrigger = (context: Context) => unknown;
  */
 export interface CommandOptions extends ArgumentOptions {
   _file?: string,
+  /** Named flag/option definitions parsed from the command text. */
   args?: Array<ArgumentOptions>,
+  /** Block this command in direct messages (defaults to `false`). */
   disableDm?: boolean,
+  /** Suppress the default "Cannot use in DMs" reply when `disableDm` blocks execution (defaults to `false`). */
   disableDmReply?: boolean,
+  /** Arbitrary user metadata stored on the command instance. */
   metadata?: Record<string, any>,
+  /** Primary command name (and default trigger). */
   name: string,
+  /** Permissions required for the invoking member in guild channels. */
   permissions?: Array<bigint | number>,
+  /** Permissions required for the bot member in guild channels. */
   permissionsClient?: Array<bigint | number>,
+  /** Skip member `permissions` checks for bot owners (defaults to `false`; `permissionsClient` is never skipped). */
   permissionsIgnoreClientOwner?: boolean,
+  /** Command matching priority when prefixes/aliases overlap (higher runs first, defaults to `0`). */
   priority?: number,
+  /** Per-command ratelimit (`false`/`null` disables; defaults to `null`). */
   ratelimit?: boolean | CommandRatelimitOptions | null,
+  /** Multiple per-command ratelimits. */
   ratelimits?: Array<CommandRatelimitOptions>,
+  /** Allow the command to run even when the bot cannot send messages in the channel (defaults to `false`). */
   responseOptional?: boolean,
+  /** Delay in milliseconds before triggering channel typing while `run` is executing (`-1` disables, defaults to `-1`). */
   triggerTypingAfter?: number,
+  /** Also trigger typing on message-edit re-runs (defaults to `false`). */
   triggerTypingOnEdits?: boolean,
 
   onDmBlocked?: CommandCallbackDmBlocked,
@@ -114,14 +128,17 @@ export interface CommandOptions extends ArgumentOptions {
   onBeforeRun?: CommandCallbackBeforeRun,
   onCancel?: CommandCallbackCancel,
   onCancelRun?: CommandCallbackCancelRun,
+  /** Called for setup/argument errors outside `run` (note: errors thrown inside `run` go to `onRunError`). */
   onError?: CommandCallbackError,
   onFinally?: CommandCallbackFinally,
   onPermissionsFail?: CommandCallbackPermissionsFail,
   onPermissionsFailClient?: CommandCallbackPermissionsFail,
   onRatelimit?: CommandCallbackRatelimit,
   run?: CommandCallbackRun,
+  /** Called when `run()` rejects or throws (without `onRunError` or a `commandRunError` listener, errors in `run` are silent). */
   onRunError?: CommandCallbackRunError,
   onSuccess?: CommandCallbackSuccess,
+  /** Called when argument conversion/validation fails. */
   onTypeError?: CommandCallbackTypeError,
   onTypingTrigger?: CommandCallbackTypingTrigger,
 }

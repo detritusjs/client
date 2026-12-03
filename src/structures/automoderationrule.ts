@@ -247,7 +247,7 @@ const keysAutoModerationRuleTriggerMetadata = new BaseSet<string>([
 ]);
 
 /**
- * Auto Moderation Rule Action Structure, used for [AutoModerationRule] Structures
+ * Auto Moderation Rule Trigger Metadata Structure, used for {@link AutoModerationRule} Structures
  * @category Structure
  */
 export class AutoModerationRuleTriggerMetadata extends BaseStructure {

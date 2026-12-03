@@ -63,6 +63,10 @@ const keysInteractionModal = new BaseSet<string>([
   DiscordKeys.TITLE,
 ]);
 
+/**
+ * Modal dialog builder and interaction listener for {@link Interaction.respond}.
+ * @category Utils
+ */
 export class InteractionModal extends Structure {
   static { setStructureKeys(this, '_keys', keysInteractionModal); }
   _timeout?: Timers.Timeout;

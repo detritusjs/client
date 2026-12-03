@@ -26,7 +26,11 @@ export type ComponentRun = (context: ComponentContext) => unknown;
 export type ComponentOnError = (context: ComponentContext, error: Error) => unknown;
 
 
+/**
+ * Options for configuring a {@link Components} message component group and listener.
+ */
 export interface ComponentsOptions {
+  /** Top-level components (action rows, containers, sections, text displays, etc.). */
   components?: Array<
     ComponentActionRow | ComponentActionRowData |
     ComponentContainer | ComponentContainerData |
@@ -37,11 +41,16 @@ export interface ComponentsOptions {
     ComponentSeparator | ComponentSeparatorData |
     ComponentTextDisplay | ComponentTextDisplayData
   >,
+  /** Listener key (defaults to the sent message's ID). */
   id?: string,
+  /** Listener lifetime in milliseconds before `onTimeout` fires (`0` disables expiry; defaults to `900000` / 15 minutes). */
   timeout?: number,
 
+  /** Called when the component listener expires after `timeout` milliseconds. */
   onTimeout?: ComponentOnTimeout,
+  /** Fallback handler invoked for component interactions without a per-component `run`. */
   run?: ComponentRun,
+  /** Error handler invoked when a component `run` callback throws. */
   onError?: ComponentOnError,
 }
 

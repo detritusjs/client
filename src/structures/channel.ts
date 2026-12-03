@@ -841,11 +841,11 @@ export class ChannelBase extends BaseStructure {
     return this.client.rest.fetchMessages(this.id, options);
   }
 
-  async fetchPins() {
+  async fetchPins(options: RequestTypes.FetchChannelPins = {}) {
     if (!this.isText) {
       throw new Error('Channel type doesn\'t support this.');
     }
-    return this.client.rest.fetchPinnedMessages(this.id);
+    return this.client.rest.fetchChannelPins(this.id, options);
   }
 
   async fetchReactions(messageId: string, emoji: string, options: RequestTypes.FetchReactions = {}) {

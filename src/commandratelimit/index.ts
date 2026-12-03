@@ -20,9 +20,13 @@ export type CommandRatelimitCustomType = (context: Context | InteractionContext)
  * @category Command Ratelimit Options
  */
 export interface CommandRatelimitOptions {
+  /** Ratelimit window duration in milliseconds (defaults to `5000`). */
   duration?: number,
+  /** Explicit ratelimit bucket key override. */
   key?: string,
+  /** Maximum uses allowed within `duration` (defaults to `5`). */
   limit?: number,
+  /** Bucket scope (`'user'`, `'guild'`, `'channel'`, or a custom `(context) => string` key function; defaults to `'user'`). */
   type?: CommandRatelimitTypes | string | CommandRatelimitCustomType,
 }
 

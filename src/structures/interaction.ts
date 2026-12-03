@@ -338,7 +338,7 @@ export class Interaction extends BaseStructure {
 
     let message: Message | null;
     try {
-      message = await this.client.rest.executeWebhook(this.applicationId, this.token, options, undefined, this.guildId);
+      message = await this.client.rest.executeWebhook(this.applicationId, this.token, options, this.guildId);
     } catch(error) {
       // only undo the claim if nothing else filled or deleted the response since
       if (fillsResponse && revision === this._responseRevision) {

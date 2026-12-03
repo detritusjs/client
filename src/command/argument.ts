@@ -15,18 +15,27 @@ export type ArgumentType = ArgumentConverter | Boolean | Number | String | Comma
  * @category Command Options
  */
 export interface ArgumentOptions {
+  /** Alternate trigger names for this command or argument. */
   aliases?: Array<string>,
+  /** Allowed values for this argument; inputs outside this list fail type checking. */
   choices?: Array<any>,
+  /** Consume all remaining unparsed text after this flag into this argument (defaults to `false`). */
   consume?: boolean,
+  /** Default value (or async/sync factory `(context) => value`) used when the argument is omitted. */
   default?: ArgumentDefault,
+  /** Help text stored on the argument and included in parse errors. */
   help?: string,
+  /** Output key name in `args` (defaults to `name`). */
   label?: string,
   metadata?: {[key: string]: any},
   name: string,
+  /** Single flag prefix (defaults to `'-'`, merged with `prefixes`). */
   prefix?: string,
+  /** Flag prefixes recognized for this argument (defaults to `['-']`). */
   prefixes?: Array<string>,
   prefixSpace?: boolean,
   required?: boolean,
+  /** Value converter (`String`, `Number`, `Boolean`, `CommandArgumentTypes`, custom function, or positional sub-args array). */
   type?: ArgumentType,
 }
 

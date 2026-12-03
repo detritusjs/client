@@ -34,7 +34,7 @@ import {
   InteractionDataApplicationCommandOption,
   InteractionDataApplicationCommandResolved,
 } from './structures';
-import { ImportedFile, PermissionTools, diffApplicationCommands, importFilesIn } from './utils';
+import { ImportedFile, PermissionTools, diffApplicationCommands, importFilesIn, resolveFromEntry } from './utils';
 
 import {
   CommandRatelimit,
@@ -104,17 +104,30 @@ function getCommandNameKey(type: ApplicationCommandTypes, name: string): string 
   return `${type}.${name}`;
 }
 
+/**
+ * Options for configuring an {@link InteractionCommandClient}.
+ */
 export interface InteractionCommandClientOptions extends ClusterClientOptions {
+  /** Sync local application commands with Discord on `run()` (defaults to `true`). */
   checkCommands?: boolean,
+  /** Global ratelimit applied to all interaction commands on this client. */
   ratelimit?: CommandRatelimitOptions,
+  /** Multiple global ratelimits applied to all interaction commands. */
   ratelimits?: Array<CommandRatelimitOptions>,
+  /** Custom ratelimiter backend instance. */
   ratelimiter?: CommandRatelimiter,
+  /** Compare remote and local commands strictly during sync (defaults to `false`). */
   strictCommandCheck?: boolean,
+  /** Wrap a raw token in a {@link ClusterClient} instead of a {@link ShardClient} (defaults to `true`). */
   useClusterClient?: boolean,
 
+  /** Pre-command check hook called after matching an interaction command; return `false` to cancel. */
   onCommandCheck?: InteractionCommandClientCommandCheck,
+  /** Called when `onCommandCheck` returns `false`. */
   onCommandCancel?: InteractionCommandClientCommandCancel,
+  /** Pre-routing hook called for every application command/autocomplete interaction; return `false` to ignore. */
   onInteractionCheck?: InteractionCommandClientInteractionCheck,
+  /** Called when `onInteractionCheck` returns `false`. */
   onInteractionCancel?: InteractionCommandClientInteractionCancel,
 }
 
@@ -376,10 +389,7 @@ export class InteractionCommandClient extends EventSpewer {
   ): Promise<this> {
     options = Object.assign({subdirectories: true}, options);
     if (!options.isAbsolute) {
-      if (require.main) {
-        // `require.main.path` isn't typed
-        directory = path.join(path.dirname(require.main.filename), directory);
-      }
+      directory = resolveFromEntry(directory);
     }
     this.directories.set(directory, {subdirectories: !!options.subdirectories});
 

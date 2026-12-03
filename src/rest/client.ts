@@ -378,25 +378,6 @@ export class RestClient {
     return collection;
   }
 
-  /**
-   * @deprecated Discord disabled this endpoint with Permissions v2 (https://docs.discord.com/developers/change-log#updated-command-permissions)
-   * use `editApplicationGuildCommandPermissions` for each command instead, it needs a Bearer token with `applications.commands.permissions.update`
-   */
-  async bulkOverwriteApplicationGuildCommandsPermissions(
-    applicationId: string,
-    guildId: string,
-    permissions: RequestTypes.BulkOverwriteApplicationGuildCommandsPermissions,
-  ): Promise<BaseCollection<string, ApplicationCommandPermissions>> {
-    const data = await this.raw.bulkOverwriteApplicationGuildCommandsPermissions(applicationId, guildId, permissions);
-    const collection = new BaseCollection<string, ApplicationCommandPermissions>();
-
-    for (let raw of data) {
-      const commandPermissions = new ApplicationCommandPermissions(this.client, raw);
-      collection.set(commandPermissions.id, commandPermissions);
-    }
-    return collection;
-  }
-
   async bulkOverwriteApplicationRoleConnectionsMetadata(
     applicationId: string,
     metadata: Array<
@@ -806,10 +787,9 @@ export class RestClient {
   }
 
   createLobby(
-    applicationIdOrOptions: RequestTypes.CreateLobby | string = {},
     options: RequestTypes.CreateLobby = {},
   ) {
-    return this.raw.createLobby(applicationIdOrOptions, options);
+    return this.raw.createLobby(options);
   }
 
   createLobbyChannelInvite(
@@ -2127,7 +2107,6 @@ export class RestClient {
     webhookId: string,
     webhookToken: string,
     options: RequestTypes.ExecuteWebhook | string = {},
-    compatibleType?: string,
     guildId?: null | string,
   ): Promise<Message | null> {
     const listenerData = createComponentListenerOrNone(options);
@@ -2145,7 +2124,7 @@ export class RestClient {
       options = Object.assign({}, options, {wait: true});
     }
 
-    const data = await this.raw.executeWebhook(webhookId, webhookToken, options, compatibleType);
+    const data = await this.raw.executeWebhook(webhookId, webhookToken, options);
     if (data) {
       this.fillMessageGuildId(data, guildId);
       let message: Message;
@@ -2184,6 +2163,25 @@ export class RestClient {
     }
 
     return data;
+  }
+
+  executeWebhookGitHub(
+    webhookId: string,
+    webhookToken: string,
+    event: string,
+    payload: Record<string, any>,
+    options: RequestTypes.ExecuteWebhookCompatible = {},
+  ) {
+    return this.raw.executeWebhookGitHub(webhookId, webhookToken, event, payload, options);
+  }
+
+  executeWebhookSlack(
+    webhookId: string,
+    webhookToken: string,
+    payload: Record<string, any>,
+    options: RequestTypes.ExecuteWebhookCompatible = {},
+  ) {
+    return this.raw.executeWebhookSlack(webhookId, webhookToken, payload, options);
   }
 
   fetchActivities() {
@@ -3734,36 +3732,6 @@ export class RestClient {
     return {hasMore: !!data.has_more, items};
   }
 
-  /** @deprecated use `fetchChannelPins` */
-  async fetchPinnedMessages(
-    channelId: string,
-  ): Promise<BaseCollection<string, Message>> {
-    const data = await this.raw.fetchPinnedMessages(channelId);
-
-    let guildId: null | string = null;
-    if (data.length) {
-      const raw = data[0];
-      if (this.client.channels.has(raw['channel_id'])) {
-        const channel = this.client.channels.get(raw['channel_id'])!;
-        guildId = channel.guildId || null;
-      }
-    }
-
-    const collection = new BaseCollection<string, Message>();
-    for (let raw of data) {
-      let message: Message;
-      if (this.client.messages.has(raw.id)) {
-        message = this.client.messages.get(raw.id)!;
-        message.merge(raw);
-      } else {
-        raw.guild_id = guildId;
-        message = new Message(this.client, raw);
-      }
-      collection.set(message.id, message);
-    }
-    return collection;
-  }
-
   async fetchReactions(
     channelId: string,
     messageId: string,
@@ -4241,14 +4209,6 @@ export class RestClient {
     return this.raw.searchGuild(guildId, options, retry, retryNumber);
   }
 
-  /** @deprecated old GameSDK lobbies, this endpoint doesn't exist anymore */
-  searchLobbies(
-    applicationId: string,
-    options: RequestTypes.SearchLobbies = {},
-  ) {
-    return this.raw.searchLobbies(applicationId, options);
-  }
-
   sendDownloadText(
     number: string,
   ) {
@@ -4259,14 +4219,6 @@ export class RestClient {
     options: RequestTypes.SendFriendRequest,
   ) {
     return this.raw.sendFriendRequest(options);
-  }
-
-  /** @deprecated old GameSDK lobbies, use `createLobbyMessage` */
-  sendLobbyData(
-    lobbyId: string,
-    data: string,
-  ) {
-    return this.raw.sendLobbyData(lobbyId, data);
   }
 
   // only user accounts can use this, bots get a 403 (`Bots cannot use this endpoint`)

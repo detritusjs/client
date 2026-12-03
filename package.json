@@ -4,10 +4,78 @@
     "url": "https://github.com/detritusjs/client/issues"
   },
   "description": "A Typescript NodeJS library to interact with Discord's API, both Rest and Gateway. Requires 22.19.0 <= Node",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./lib/index.d.mts",
+        "default": "./lib/index.mjs"
+      },
+      "require": {
+        "types": "./lib/index.d.ts",
+        "default": "./lib/index.js"
+      }
+    },
+    "./lib": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./lib/collections": {
+      "types": "./lib/collections/index.d.ts",
+      "default": "./lib/collections/index.js"
+    },
+    "./lib/command": {
+      "types": "./lib/command/index.d.ts",
+      "default": "./lib/command/index.js"
+    },
+    "./lib/commandratelimit": {
+      "types": "./lib/commandratelimit/index.d.ts",
+      "default": "./lib/commandratelimit/index.js"
+    },
+    "./lib/interaction": {
+      "types": "./lib/interaction/index.d.ts",
+      "default": "./lib/interaction/index.js"
+    },
+    "./lib/media/encoders": {
+      "types": "./lib/media/encoders/index.d.ts",
+      "default": "./lib/media/encoders/index.js"
+    },
+    "./lib/rest": {
+      "types": "./lib/rest/index.d.ts",
+      "default": "./lib/rest/index.js"
+    },
+    "./lib/structures": {
+      "types": "./lib/structures/index.d.ts",
+      "default": "./lib/structures/index.js"
+    },
+    "./lib/utils": {
+      "types": "./lib/utils/index.d.ts",
+      "default": "./lib/utils/index.js"
+    },
+    "./lib/utils/components": {
+      "types": "./lib/utils/components/index.d.ts",
+      "default": "./lib/utils/components/index.js"
+    },
+    "./lib/utils/modal": {
+      "types": "./lib/utils/modal/index.d.ts",
+      "default": "./lib/utils/modal/index.js"
+    },
+    "./lib/*.js": {
+      "types": "./lib/*.d.ts",
+      "default": "./lib/*.js"
+    },
+    "./lib/*": {
+      "types": "./lib/*.d.ts",
+      "default": "./lib/*.js"
+    },
+    "./package.json": "./package.json"
+  },
   "files": [
     "lib/**"
   ],
-  "homepage": "https://github.com/detritusjs/client#readme",
+  "homepage": "https://detritusjs.com",
   "keywords": [
     "discord",
     "full",
@@ -35,16 +103,16 @@
     "url": "git+https://github.com/detritusjs/client.git"
   },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node scripts/build-esm.mjs",
     "prepare": "npm run build",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "npm run build && node --test"
   },
   "types": "lib/index.d.ts",
-  "version": "0.17.0-beta.141",
+  "version": "1.0.0-rc.1",
   "dependencies": {
-    "detritus-client-rest": "^0.11.0-beta.43",
-    "detritus-client-socket": "^0.9.0-beta.26",
-    "detritus-utils": "^0.5.0-beta.7"
+    "detritus-client-rest": "^1.0.0-rc.1",
+    "detritus-client-socket": "^1.0.0-rc.1",
+    "detritus-utils": "^1.0.0-rc.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

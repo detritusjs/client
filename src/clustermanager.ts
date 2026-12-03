@@ -9,16 +9,26 @@ import { BROADCAST_EVAL_TIMEOUT } from './cluster/processchild';
 import { BaseCollection } from './collections/basecollection';
 import { AuthTypes, ClientEvents, DEFAULT_SHARD_LAUNCH_DELAY } from './constants';
 import { ClusterIPCError } from './errors';
-import { Snowflake } from './utils';
+import { Snowflake, resolveFromEntry } from './utils';
 
 
+/**
+ * Options for configuring a {@link ClusterManager}.
+ */
 export interface ClusterManagerOptions {
+  /** Node CLI arguments passed to each spawned child cluster process (defaults to the manager's `process.execArgv`). */
   execArgv?: Array<string>,
+  /** Treat `file` as an absolute path instead of resolving relative to the entry script (defaults to `false`). */
   isAbsolute?: boolean,
+  /** Maximum concurrent IDENTIFY calls per 5 seconds across clusters. */
   maxConcurrency?: number,
+  /** Automatically respawn crashed or exited cluster processes (defaults to `true`). */
   respawn?: boolean,
+  /** Total shard count across all clusters (fetched from Discord when omitted). */
   shardCount?: number,
+  /** Inclusive `[shardStart, shardEnd]` range of shards managed by this manager. */
   shards?: [number, number],
+  /** Number of shards assigned to each cluster child process (defaults to `4`). */
   shardsPerCluster?: number,
 }
 
@@ -67,9 +77,7 @@ export class ClusterManager extends EventSpewer {
     super();
     this.file = file;
     if (!options.isAbsolute) {
-      if (require.main) {
-        this.file = path.join(path.dirname(require.main.filename), this.file);
-      }
+      this.file = resolveFromEntry(this.file);
     }
     if (!token) {
       throw new Error('Token is required for this library to work.');

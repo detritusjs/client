@@ -21,15 +21,27 @@ import { GatewayClientEvents } from './gateway/clientevents';
 import { InteractionCommandClient } from './interactioncommandclient';
 
 
+/**
+ * Options for configuring a {@link ClusterClient}.
+ */
 export interface ClusterClientOptions extends ShardClientOptions {
+  /** Maximum concurrent IDENTIFY calls allowed per 5 seconds (defaults to Discord's `session_start_limit.max_concurrency`). */
   maxConcurrency?: number,
+  /** Total shard count across the bot. */
   shardCount?: number,
+  /** Inclusive `[shardStart, shardEnd]` shard ID range managed by this cluster. */
   shards?: [number, number],
 }
 
+/**
+ * Options for {@link ClusterClient.run}.
+ */
 export interface ClusterClientRunOptions extends ShardClientRunOptions {
+  /** Delay in milliseconds between launching shards (defaults to `5000`). */
   delay?: number,
+  /** Override `maxConcurrency` for this run. */
   maxConcurrency?: number,
+  /** Override `shardCount` for this run. */
   shardCount?: number,
 }
 

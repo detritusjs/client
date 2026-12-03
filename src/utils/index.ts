@@ -57,6 +57,17 @@ export type PartialBy<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
 export type UrlQuery = Record<string, any>;
 
 /**
+ * Resolves a relative path against the process entry file (`require.main` for CJS, `process.argv[1]` fallback for ESM).
+ */
+export function resolveFromEntry(target: string): string {
+  const mainFilename = (require.main && require.main.filename) || (process.argv[1] ? path.resolve(process.argv[1]) : '');
+  if (mainFilename) {
+    return path.join(path.dirname(mainFilename), target);
+  }
+  return target;
+}
+
+/**
  * Loads with `require()` so its cache can be cleared on reload, falling back to `import()` for es modules it can't load
  */
 export async function requireOrImport(filepath: string, reload: boolean = false): Promise<any> {

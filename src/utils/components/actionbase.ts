@@ -67,6 +67,10 @@ const keysComponentActionBase = new BaseSet<string>([
   DiscordKeys.TYPE,
 ]);
 
+/**
+ * Base class for interactive message components (buttons, select menus, text inputs).
+ * @category Utils
+ */
 export class ComponentActionBase extends Structure {
   static { setStructureKeys(this, '_keys', keysComponentActionBase); }
 

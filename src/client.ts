@@ -98,6 +98,9 @@ interface GatewayOptions extends Gateway.SocketOptions, GatewayHandlerOptions {
 
 }
 
+/**
+ * Per-collection cache configuration for {@link ShardClient} (`false` disables caching for that collection).
+ */
 export interface ShardClientCacheOptions {
   applicationCommandPermissions?: ApplicationCommandPermissionsOptions | boolean,
   applicationEmojis?: ApplicationEmojisOptions | boolean,
@@ -155,17 +158,31 @@ export interface ShardClientPassOptions {
   voiceStates?: VoiceStates,
 }
 
+/**
+ * Options for configuring a {@link ShardClient}.
+ */
 export interface ShardClientOptions {
+  /** Collection caching configuration (`false` disables all caches; `applicationCommandPermissions` defaults to enabled). */
   cache?: ShardClientCacheOptions | boolean,
+  /** Gateway socket options (intents default to all unprivileged; pass `'ALL_UNPRIVILEGED'` with `'MESSAGE_CONTENT'` / `'GUILD_MEMBERS'` to add privileged intents). */
   gateway?: GatewayOptions,
+  /** Default image format for CDN URL builders (`'png'`, `'jpg'`, `'webp'`, `'gif'`). */
   imageFormat?: ImageFormats | string,
+  /** Whether the token is a bot token (defaults to `true`; pass `false` for user/bearer tokens). */
   isBot?: boolean,
+  /** Options forwarded to the underlying `detritus-client-rest` {@link RestClient}. */
   rest?: RestOptions,
+  /** Pre-constructed client/collection instances to share across shards. */
   pass?: ShardClientPassOptions,
 }
 
+/**
+ * Options for {@link ShardClient.run}.
+ */
 export interface ShardClientRunOptions {
+  /** Override the Discord Gateway WebSocket URL fetched from `/gateway/bot`. */
   url?: string,
+  /** Wait until the gateway reaches READY before resolving `run()` (defaults to `true` on `ShardClient`, forced `false` on `ClusterClient`). */
   wait?: boolean,
 }
 

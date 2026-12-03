@@ -118,9 +118,8 @@ export class Webhook extends BaseStructure {
 
   async createMessage(
     options: RequestTypes.ExecuteWebhook,
-    compatibleType?: string,
   ) {
-    return this.execute(options, compatibleType);
+    return this.execute(options);
   }
 
   async delete(options: RequestTypes.DeleteWebhook = {}) {
@@ -153,12 +152,32 @@ export class Webhook extends BaseStructure {
 
   async execute(
     options: RequestTypes.ExecuteWebhook,
-    compatibleType?: string,
   ) {
     if (!this.token) {
       throw new Error('Webhook is missing its token');
     }
-    return this.client.rest.executeWebhook(this.id, this.token, options, compatibleType, this.guildId);
+    return this.client.rest.executeWebhook(this.id, this.token, options, this.guildId);
+  }
+
+  async executeGitHub(
+    event: string,
+    payload: Record<string, any>,
+    options: RequestTypes.ExecuteWebhookCompatible = {},
+  ) {
+    if (!this.token) {
+      throw new Error('Webhook is missing its token');
+    }
+    return this.client.rest.executeWebhookGitHub(this.id, this.token, event, payload, options);
+  }
+
+  async executeSlack(
+    payload: Record<string, any>,
+    options: RequestTypes.ExecuteWebhookCompatible = {},
+  ) {
+    if (!this.token) {
+      throw new Error('Webhook is missing its token');
+    }
+    return this.client.rest.executeWebhookSlack(this.id, this.token, payload, options);
   }
 
   async fetchMessage(messageId: string, options: RequestTypes.FetchWebhookTokenMessage = {}) {

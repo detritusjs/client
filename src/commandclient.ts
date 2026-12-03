@@ -12,7 +12,7 @@ import { ClientEvents, Permissions } from './constants';
 import { ImportedCommandsError } from './errors';
 import { GatewayClientEvents } from './gateway/clientevents';
 import { InteractionCommandClient } from './interactioncommandclient';
-import { ImportedFile, PermissionTools, importFilesIn } from './utils';
+import { ImportedFile, PermissionTools, importFilesIn, resolveFromEntry } from './utils';
 
 import {
   Command,
@@ -31,23 +31,42 @@ import { BaseCollection, BaseSet } from './collections';
 import { Message, Typing, User } from './structures';
 
 
+/**
+ * Options for configuring a {@link CommandClient}.
+ */
 export interface CommandClientOptions extends ClusterClientOptions {
+  /** Re-run commands when a user edits their message within `maxEditDuration` (defaults to `false`). */
   activateOnEdits?: boolean,
+  /** Ignore messages sent by the bot itself (defaults to `true`). */
   ignoreMe?: boolean,
+  /** Maximum message age in milliseconds eligible for edit re-runs (defaults to `300000` / 5 minutes). */
   maxEditDuration?: number,
+  /** Treat `@bot` mentions as a valid command prefix (defaults to `true`). */
   mentionsEnabled?: boolean,
+  /** Single command prefix string (merged with `prefixes`). */
   prefix?: string,
+  /** Array of allowed command prefix strings. */
   prefixes?: Array<string>,
+  /** Allow whitespace between the prefix and command name (defaults to `false`). */
   prefixSpace?: boolean,
+  /** Global ratelimit applied to all commands on this client. */
   ratelimit?: CommandRatelimitOptions,
+  /** Multiple global ratelimits applied to all commands on this client. */
   ratelimits?: Array<CommandRatelimitOptions>,
+  /** Custom ratelimiter backend instance. */
   ratelimiter?: CommandRatelimiter,
+  /** Wrap a raw token in a {@link ClusterClient} instead of a {@link ShardClient} (defaults to `true`). */
   useClusterClient?: boolean,
 
+  /** Pre-command check hook called after matching a command; return `false` to cancel. */
   onCommandCheck?: CommandClientCommandCheck,
+  /** Called when `onCommandCheck` returns `false`. */
   onCommandCancel?: CommandClientCommandCancel,
+  /** Pre-parse hook called for every message before prefix matching; return `false` to ignore. */
   onMessageCheck?: CommandClientMessageCheck,
+  /** Called when `onMessageCheck` returns `false`. */
   onMessageCancel?: CommandClientMessageCancel,
+  /** Dynamic per-message/guild prefix resolver returning prefix string(s) or a `Set<string>`. */
   onPrefixCheck?: CommandClientPrefixCheck,
 }
 
@@ -368,10 +387,7 @@ export class CommandClient extends EventSpewer {
   ): Promise<CommandClient> {
     options = Object.assign({subdirectories: true}, options);
     if (!options.isAbsolute) {
-      if (require.main) {
-        // `require.main.path` isn't typed
-        directory = path.join(path.dirname(require.main.filename), directory);
-      }
+      directory = resolveFromEntry(directory);
     }
     this.directories.set(directory, {subdirectories: !!options.subdirectories});
 

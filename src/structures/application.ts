@@ -187,13 +187,6 @@ export class Application extends BaseStructure {
     this.merge(data);
   }
 
-  /**
-   * @deprecated use `roleConnectionsVerificationUrl`
-   */
-  get roleConnectionsVerifyUrl(): null | string | undefined {
-    return this.roleConnectionsVerificationUrl;
-  }
-
   get canGatewayGuildMembers(): boolean {
     return this.hasFlag(ApplicationFlags.GATEWAY_GUILD_MEMBERS) || this.hasFlag(ApplicationFlags.GATEWAY_GUILD_MEMBERS_LIMITED);
   }
@@ -693,7 +686,6 @@ export class ApplicationIntegrationTypeConfiguration extends BaseStructure {
 const keysApplicationThirdPartySku = new BaseSet<string>([
   DiscordKeys.DISTRIBUTOR,
   DiscordKeys.ID,
-  DiscordKeys.SKU,
 ]);
 
 export class ApplicationThirdPartySku extends BaseStructure {
@@ -704,7 +696,6 @@ export class ApplicationThirdPartySku extends BaseStructure {
 
   distributor!: Distributors;
   id: null | string = null;
-  sku: null | string = null; // deprecated
 
   constructor(application: Application, data: BaseStructureData) {
     super(application.client, undefined, application._clone);
@@ -783,9 +774,6 @@ export class ApplicationThirdPartySku extends BaseStructure {
     }
     if (DiscordKeys.ID in data) {
       (this as any)[DetritusKeys[DiscordKeys.ID]] = data[DiscordKeys.ID];
-    }
-    if (DiscordKeys.SKU in data) {
-      (this as any)[DetritusKeys[DiscordKeys.SKU]] = data[DiscordKeys.SKU];
     }
   }
 }

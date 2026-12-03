@@ -171,13 +171,23 @@ const SET_VARIABLE_NAMES = Object.freeze([
  */
 export interface InteractionCommandOptions {
   _file?: string,
+  /** Interaction contexts where this command can be used (guild, bot DM, private channel). */
+  contexts?: Array<InteractionContextTypes> | null,
+  default_member_permissions?: bigint | number | string | null,
+  /** Default member permissions bitfield required by Discord (`null` allows everyone unless `permissions` is set). */
+  defaultMemberPermissions?: bigint | number | string | null,
   default_permission?: boolean,
   defaultPermission?: boolean,
   description?: string,
   description_localizations?: Record<string, string | undefined>,
   descriptionLocalizations?: Record<string, string | undefined>,
+  dm_permission?: boolean,
+  dmPermission?: boolean,
   // required for `PRIMARY_ENTRY_POINT` commands (and only for them), no default so renaming discord's one can't silently change it
   handler?: EntryPointCommandHandlerTypes,
+  integration_types?: Array<ApplicationIntegrationTypes>,
+  /** Installation contexts for this command (`GUILD_INSTALL`, `USER_INSTALL`). */
+  integrationTypes?: Array<ApplicationIntegrationTypes>,
   name?: string,
   name_localizations?: Record<string, string | undefined>,
   nameLocalizations?: Record<string, string | undefined>,
@@ -185,16 +195,23 @@ export interface InteractionCommandOptions {
   options?: Array<InteractionCommandOption | InteractionCommandOptionOptions | typeof InteractionCommandOption>,
   type?: ApplicationCommandTypes,
 
+  /** Block this command in direct messages. */
   disableDm?: boolean,
+  /** Register as a global command (defaults to `true`, automatically set to `false` if `guildIds` is provided). */
   global?: boolean,
+  /** Guild IDs to register this command in; passing any array (even `[]`) sets `global = false` unless `global: true` is also passed. */
   guildIds?: Array<string>,
   metadata?: Record<string, any>,
+  /** Permissions required for the invoking member (also sets `defaultMemberPermissions` if unset). */
   permissions?: Array<bigint | number>,
+  /** Permissions required for the bot member in guild channels. */
   permissionsClient?: Array<bigint | number>,
   permissionsIgnoreClientOwner?: boolean,
   ratelimit?: boolean | CommandRatelimitOptions | null,
   ratelimits?: Array<CommandRatelimitOptions>,
+  /** Delay in milliseconds before auto-deferring (`DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE`); must be `< 3000` to beat Discord's 3-second deadline. */
   triggerLoadingAfter?: number,
+  /** Auto-defer as an ephemeral response when `triggerLoadingAfter` fires. */
   triggerLoadingAsEphemeral?: boolean,
 
   onAutoComplete?: CommandCallbackAutoComplete,
@@ -302,6 +319,10 @@ const keysSkipDifferenceInteractionCommand = new BaseSet<string>([
   DiscordKeys.IDS,
 ]);
 
+/**
+ * Represents an application command (slash, user, message, or entry point) handled by {@link InteractionCommandClient}.
+ * @category InteractionCommand
+ */
 export class InteractionCommand<ParsedArgsFinished = ParsedArgs> extends Structure {
   readonly _file?: string;
   static { setStructureKeys(this, '_keys', keysInteractionCommand); }
@@ -666,6 +687,10 @@ const keysInteractionCommandOption = new BaseSet<string>([
   DiscordKeys.TYPE,
 ]);
 
+/**
+ * Represents an application command option, sub-command, or sub-command group on an {@link InteractionCommand}.
+ * @category InteractionCommand
+ */
 export class InteractionCommandOption<ParsedArgsFinished = ParsedArgs> extends Structure {
   readonly parent?: InteractionCommand | InteractionCommandOption;
 

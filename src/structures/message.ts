@@ -52,11 +52,15 @@ import { MessageEmbed } from './messageembed';
 import { PresenceActivity } from './presence';
 import { Reaction } from './reaction';
 import { Role } from './role';
-import { Sticker, StickerItem } from './sticker';
+import { StickerItem } from './sticker';
 import { User } from './user';
 
 
+/**
+ * Options for {@link Message.reply}.
+ */
 export interface MessageReplyOptions extends RequestTypes.CreateMessage {
+  /** Send as a Discord reply referencing this message (defaults to `false`, which posts a plain message in the same channel). */
   reference?: boolean,
 }
 
@@ -93,7 +97,6 @@ const keysMessage = new BaseSet<string>([
   DiscordKeys.REFERENCED_MESSAGE,
   DiscordKeys.RESOLVED,
   DiscordKeys.ROLE_SUBSCRIPTION_DATA,
-  DiscordKeys.STICKERS,
   DiscordKeys.STICKER_ITEMS,
   DiscordKeys.THREAD,
   DiscordKeys.TIMESTAMP,
@@ -119,7 +122,6 @@ const messageHiddenProperties: PropertyDescriptorMap = Object.freeze({
   _mentionChannels: {configurable: true, enumerable: false, writable: true, value: undefined},
   _mentionRoles: {configurable: true, enumerable: false, writable: true, value: undefined},
   _reactions: {configurable: true, enumerable: false, writable: true, value: undefined},
-  _stickers: {configurable: true, enumerable: false, writable: true, value: undefined},
   _stickerItems: {configurable: true, enumerable: false, writable: true, value: undefined},
 });
 
@@ -140,7 +142,6 @@ export class Message extends BaseStructure {
   declare _mentionRoles?: BaseCollection<string, null | Role>;
   declare _messageSnapshots?: BaseCollection<number, MessageSnapshot>;
   declare _reactions?: BaseCollection<string, Reaction>;
-  declare _stickers?: BaseCollection<string, Sticker>;
   declare _stickerItems?: BaseCollection<string, StickerItem>;
 
   declare activity?: MessageActivity;
@@ -419,14 +420,6 @@ export class Message extends BaseStructure {
   get reactions(): BaseCollection<string, Reaction> {
     if (this._reactions) {
       return this._reactions;
-    }
-    return emptyBaseCollection;
-  }
-
-  // deprecated
-  get stickers(): BaseCollection<string, Sticker> {
-    if (this._stickers) {
-      return this._stickers;
     }
     return emptyBaseCollection;
   }
@@ -1044,34 +1037,6 @@ export class Message extends BaseStructure {
       const value = new MessageRoleSubscriptionData(this, data[DiscordKeys.ROLE_SUBSCRIPTION_DATA]);
       (this as any)[DetritusKeys[DiscordKeys.ROLE_SUBSCRIPTION_DATA]] = value;
     }
-    if (DiscordKeys.STICKERS in data) {
-      const value = data[DiscordKeys.STICKERS];
-      if (value.length) {
-        if (!this._stickers) {
-          this._stickers = new BaseCollection<string, Sticker>();
-        }
-        this._stickers.clear();
-        for (let raw of value) {
-          const guildId = raw.guild_id;
-
-          let sticker: Sticker;
-          if (this.isClone) {
-            sticker = new Sticker(this.client, raw, this.isClone);
-          } else if (guildId && this.client.stickers.has(guildId, raw.id)) {
-            sticker = this.client.stickers.get(guildId, raw.id)!;
-            sticker.merge(raw);
-          } else {
-            sticker = new Sticker(this.client, raw);
-          }
-          this.stickers.set(sticker.id, sticker);
-        }
-      } else {
-        if (this._stickers) {
-          this._stickers.clear();
-          this._stickers = undefined;
-        }
-      }
-    }
     if (DiscordKeys.STICKER_ITEMS in data) {
       const value = data[DiscordKeys.STICKER_ITEMS];
       if (value.length) {
@@ -1661,7 +1626,7 @@ const keysMessagePollAnswer = new BaseSet<string>([
 ]);
 
 /**
- * Channel Message Poll Media Structure
+ * Channel Message Poll Answer Structure
  * @category Structure
  */
 export class MessagePollAnswer extends BaseStructure {

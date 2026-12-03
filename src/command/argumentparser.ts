@@ -20,7 +20,7 @@ export type ParsedArgs = {[key: string]: any} | any;
 export type ParsedErrors = {[key: string]: Error} | any;
 
 /**
- * Command Argument
+ * Parses raw command text against a list of {@link Argument} definitions.
  * @category Command
  */
 export class ArgumentParser {

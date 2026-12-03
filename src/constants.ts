@@ -1570,8 +1570,6 @@ export enum MessageAttachmentFlags {
   IS_REMIX = 1 << 2,
   IS_SPOILER = 1 << 3,
   CONTAINS_EXPLICIT_MEDIA = 1 << 4,
-  /** @deprecated discord calls it `CONTAINS_EXPLICIT_MEDIA` */
-  CONTAINS_EXPLICIT_CONTENT = 1 << 4,
   IS_ANIMATED = 1 << 5,
   CONTAINS_GORE_CONTENT = 1 << 6,
   CONTAINS_SELF_HARM_CONTENT = 1 << 7,
@@ -1622,8 +1620,6 @@ export enum MessageEmbedAutoModerationNotificationFields {
 
 export enum MessageEmbedFlags {
   CONTAINS_EXPLICIT_MEDIA = 1 << 4,
-  /** @deprecated discord calls it `CONTAINS_EXPLICIT_MEDIA` */
-  CONTAINS_EXPLICIT_CONTENT = 1 << 4,
   IS_CONTENT_INVENTORY_ENTRY = 1 << 5,
   CONTAINS_GORE_CONTENT = 1 << 6,
   CONTAINS_SELF_HARM_CONTENT = 1 << 7,
@@ -3020,7 +3016,6 @@ export const DiscordKeys = Object.freeze({
   REVOKED: 'revoked',
   RINGING: 'ringing',
   ROLES: 'roles',
-  ROLE_CONNECTIONS_VERIFY_URL: 'role_connections_verify_url',
   ROLE_CONNECTIONS_VERIFICATION_URL: 'role_connections_verification_url',
   ROLE_ID: 'role_id',
   ROLE_NAME: 'role_name',
@@ -3630,7 +3625,6 @@ export const DetritusKeys = Object.freeze({
   [DiscordKeys.REVOKED]: 'revoked',
   [DiscordKeys.RINGING]: 'ringing',
   [DiscordKeys.ROLES]: 'roles',
-  [DiscordKeys.ROLE_CONNECTIONS_VERIFY_URL]: 'roleConnectionsVerifyUrl',
   [DiscordKeys.ROLE_CONNECTIONS_VERIFICATION_URL]: 'roleConnectionsVerificationUrl',
   [DiscordKeys.ROLE_ID]: 'roleId',
   [DiscordKeys.ROLE_NAME]: 'roleName',
